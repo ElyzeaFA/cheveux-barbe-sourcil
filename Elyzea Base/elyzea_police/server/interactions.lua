@@ -155,6 +155,18 @@ P.Actions.fine = { perm = 'fine', duty = true, fn = function(src, d)
     return { ok = true, message = ('Amende de %d $ donnée à %s%s.'):format(amount, name, paidWith and '' or ' (non payée, reste due)') }
 end }
 
+-- Contravention due créée par un autre système (carnet de PV d'elyzea_lspd) : payable avec /amendes
+function P.IssueFine(officerSrc, cid, name, offense, amount, reason)
+    amount = P.Int(amount, 1, Config.Fines.maxAmount, nil)
+    if not cid or not amount then return nil end
+    local e = officerSrc and P.Employee(officerSrc)
+    local id = MySQL.insert.await([[INSERT INTO `police_fines` (`job`, `citizenid`, `name`, `offense`, `reason`, `amount`, `officer_cid`, `officer_name`, `officer_matricule`)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)]], { officerSrc and P.MyJob(officerSrc) or P.MainJob(), cid, P.Clean(name, 100), P.Clean(offense, 100), P.Clean(reason, 150), amount,
+        officerSrc and P.Cid(officerSrc) or nil, officerSrc and P.Name(officerSrc) or 'LSPD', e and e.matricule })
+    P.Log(officerSrc, 'Procès-verbal', ('%s · %s · %d $ · dû'):format(tostring(name), tostring(offense), amount))
+    return id
+end
+
 -- Amendes dues du joueur (/amendes)
 RegisterNetEvent('police:server:myFines', function()
     local src = source

@@ -251,3 +251,11 @@ P.Actions.labCancel = { perm = 'lab_analyze', fn = function(src, d)
     MySQL.update.await('UPDATE `ems_lab_samples` SET `status` = \'cancelled\', `history` = ? WHERE `id` = ?', { json.encode(history), row.id })
     return { message = 'Prélèvement annulé.' }
 end }
+
+-- Alcoolémie simulée actuelle (g/L de sang) d'un personnage : contrôle d'alcoolémie du LSPD (elyzea_lspd)
+exports('GetAlcohol', function(cid)
+    if not Lab.ready or type(cid) ~= 'string' then return 0.0 end
+    local ok, r = pcall(compute, cid, os.time())
+    if not ok or type(r) ~= 'table' or type(r.alcohol) ~= 'table' then return 0.0 end
+    return tonumber(r.alcohol.bac) or 0.0
+end)

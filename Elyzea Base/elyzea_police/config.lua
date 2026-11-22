@@ -115,25 +115,32 @@ Config.Impound = { duration = 8000 }
 -- Calibrée pour l'image fournie ; supprime l'image pour revenir à la carte tactique dessinée.
 Config.MapImage = { file = 'img/map.jpg', minX = -5661.2, maxX = 6694.0, minY = -4058.5, maxY = 8429.3 }
 
--- Grades du premier démarrage (level : hiérarchie, plus grand = plus haut)
+-- Grades du premier démarrage (level : hiérarchie, plus grand = plus haut) :
+-- hiérarchie officielle du LSPD Elyzea (cahier des charges §4). Les droits du système
+-- informatique (dossiers, Top Secret, personnel) se règlent dans elyzea_lspd (/lspd_admin).
+-- Serveur déjà installé avec d'autres grades : /lspd_admin › Grades › « Installer la hiérarchie officielle ».
 -- salary : $ par heure de service, versés par la direction (tablette › Finance), modifiable en jeu
+local BASE = { 'duty', 'alt', 'cuff', 'escort', 'vehicle', 'veh_inspect', 'alerts_receive', 'alert_agent', 'tablet', 'search', 'wanted_view', 'reports_view' }
+local function P_(extra) local t = {} for _, k in ipairs(BASE) do t[#t + 1] = k end for _, k in ipairs(extra or {}) do t[#t + 1] = k end return t end
+local OFF = { 'fine', 'impound', 'veh_cachettes', 'reports_write', 'map', 'agents_view' }
+local function J(a, b) local t = {} for _, k in ipairs(a) do t[#t + 1] = k end for _, k in ipairs(b) do t[#t + 1] = k end return t end
+local SGT = J(OFF, { 'k9', 'alert_close', 'wanted_manage', 'reports_manage' })
+local LT = J(SGT, { 'direction', 'recruit', 'employees_view', 'history_view' })
+local CPT = J(LT, { 'promote', 'demote' })
+local CMD = J(CPT, { 'fire', 'employees_edit', 'grades_manage', 'finance' })
 Config.DefaultGrades = {
-    { name = 'Cadet',              level = 1, salary = 400,  default = true,
-      perms = { 'duty', 'alt', 'cuff', 'escort', 'vehicle', 'veh_inspect', 'alerts_receive', 'alert_agent', 'tablet', 'search', 'wanted_view', 'reports_view' } },
-    { name = 'Gardien de la paix', level = 2, salary = 500,
-      perms = { 'duty', 'alt', 'cuff', 'escort', 'vehicle', 'fine', 'impound', 'veh_inspect', 'veh_cachettes', 'alerts_receive', 'alert_agent', 'tablet', 'search', 'wanted_view', 'reports_view', 'reports_write', 'map', 'agents_view' } },
-    { name = 'Brigadier',          level = 3, salary = 600,
-      perms = { 'duty', 'alt', 'cuff', 'escort', 'vehicle', 'fine', 'impound', 'veh_inspect', 'veh_cachettes', 'k9', 'alerts_receive', 'alert_agent', 'alert_close', 'tablet', 'search', 'wanted_view', 'wanted_manage', 'reports_view', 'reports_write', 'map', 'agents_view' } },
-    { name = 'Brigadier-chef',     level = 4, salary = 700,
-      perms = { 'duty', 'alt', 'cuff', 'escort', 'vehicle', 'fine', 'impound', 'veh_inspect', 'veh_cachettes', 'k9', 'alerts_receive', 'alert_agent', 'alert_close', 'tablet', 'search', 'wanted_view', 'wanted_manage', 'reports_view', 'reports_write', 'reports_manage', 'map', 'agents_view' } },
-    { name = 'Lieutenant',         level = 5, salary = 850,
-      perms = { 'duty', 'alt', 'cuff', 'escort', 'vehicle', 'fine', 'impound', 'veh_inspect', 'veh_cachettes', 'k9', 'alerts_receive', 'alert_agent', 'alert_close', 'tablet', 'search', 'wanted_view', 'wanted_manage', 'reports_view', 'reports_write', 'reports_manage', 'map', 'agents_view',
-                'direction', 'recruit', 'employees_view', 'history_view' } },
-    { name = 'Capitaine',          level = 6, salary = 1000,
-      perms = { 'duty', 'alt', 'cuff', 'escort', 'vehicle', 'fine', 'impound', 'veh_inspect', 'veh_cachettes', 'k9', 'alerts_receive', 'alert_agent', 'alert_close', 'tablet', 'search', 'wanted_view', 'wanted_manage', 'reports_view', 'reports_write', 'reports_manage', 'map', 'agents_view',
-                'direction', 'recruit', 'employees_view', 'history_view', 'promote', 'demote' } },
-    { name = 'Commandant',         level = 7, salary = 1200,
-      perms = { 'duty', 'alt', 'cuff', 'escort', 'vehicle', 'fine', 'impound', 'veh_inspect', 'veh_cachettes', 'k9', 'alerts_receive', 'alert_agent', 'alert_close', 'tablet', 'search', 'wanted_view', 'wanted_manage', 'reports_view', 'reports_write', 'reports_manage', 'map', 'agents_view',
-                'direction', 'recruit', 'employees_view', 'history_view', 'promote', 'demote', 'fire', 'employees_edit', 'grades_manage', 'finance' } },
-    { name = 'Commissaire',        level = 8, salary = 1500, perms = 'all' },
+    { name = 'Recrue',                         level = 1,  salary = 300, default = true, perms = P_() },
+    { name = 'Officier stagiaire',             level = 2,  salary = 380, perms = P_({ 'reports_write', 'map' }) },
+    { name = 'Officier I',                     level = 3,  salary = 450, perms = P_(OFF) },
+    { name = 'Officier II',                    level = 4,  salary = 500, perms = P_(OFF) },
+    { name = 'Officier III',                   level = 5,  salary = 550, perms = P_(OFF) },
+    { name = 'Officier supérieur',             level = 6,  salary = 600, perms = P_(J(OFF, { 'k9' })) },
+    { name = 'Sergent',                        level = 7,  salary = 680, perms = P_(SGT) },
+    { name = 'Sergent-chef',                   level = 8,  salary = 750, perms = P_(SGT) },
+    { name = 'Lieutenant',                     level = 9,  salary = 850, perms = P_(LT) },
+    { name = 'Capitaine',                      level = 10, salary = 1000, perms = P_(CPT) },
+    { name = 'Commandant',                     level = 11, salary = 1200, perms = P_(CMD) },
+    { name = 'Directeur adjoint de la police', level = 12, salary = 1350, perms = P_(J(CMD, { 'perms_manage' })) },
+    { name = 'Chef adjoint de la police',      level = 13, salary = 1450, perms = 'all' },
+    { name = 'Chef de la police',              level = 14, salary = 1600, perms = 'all' },
 }

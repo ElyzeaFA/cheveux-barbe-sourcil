@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LSPD Elyzea</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&family=Cinzel:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Ordinateur LSPD (et panneau staff) -->
+  <div id="os" class="hidden">
+    <div class="monitor"><div id="screen"></div></div>
+  </div>
+
+  <!-- Objets de terrain : PV, éthylotest, insigne / carte -->
+  <div id="overlay" class="hidden"></div>
+
+  <!-- Fenêtres modales et messages -->
+  <div id="modal" class="hidden"></div>
+  <div id="toasts" aria-live="polite"></div>
+  <canvas id="cv" class="hidden"></canvas>
+
+  <script src="js/core.js"></script>
+  <script src="js/os.js"></script>
+  <script src="js/m_home.js"></script>
+  <script src="js/m_citizens.js"></script>
+  <script src="js/m_dossiers.js"></script>
+  <script src="js/m_evidence.js"></script>
+  <script src="js/m_ops.js"></script>
+  <script src="js/m_gmu.js"></script>
+  <script src="js/m_personnel.js"></script>
+  <script src="js/games.js"></script>
+  <script src="js/field.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

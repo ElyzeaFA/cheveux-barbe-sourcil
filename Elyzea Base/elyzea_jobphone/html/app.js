@@ -169,6 +169,10 @@
   // ------------------------------------------------------------------
   // Messages : canal de l'entreprise + conversations privées
   // ------------------------------------------------------------------
+  // Photos et vidéos : un lien d'image (https://….png/.jpg/.webp/.gif) s'affiche en vignette, un lien de vidéo devient un lien cliquable
+  const richBody = (body) => esc(body).replace(/(https:\/\/[^\s"'<>]+?\.(?:png|jpe?g|webp|gif))(?=\s|$)/gi, '<img class="msgimg" src="$1" alt="">')
+    .replace(/(https:\/\/[^\s"'<>]+?\.(?:mp4|webm))(?=\s|$)/gi, '<video class="msgimg" src="$1" controls muted></video>');
+
   VIEWS.threads = async () => {
     screen.innerHTML = `${header('Messages')}<div class="body" id="th"><div class="empty">Chargement…</div></div>`;
     wire();
@@ -177,27 +181,28 @@
     const box = $('#th'); if (!box) return;
     box.innerHTML = r.list.map((t) => `
       <div class="row" data-with="${esc(t.key)}" data-name="${esc(t.name)}" style="cursor:pointer">
-        <div class="av">${t.group ? '👥' : esc(initials(t.name))}</div>
+        <div class="av">${t.group ? '👥' : t.system ? '🛡️' : esc(initials(t.name))}</div>
         <div class="tx"><div class="t1">${esc(t.name)}</div><div class="t2">${esc(t.last || 'Aucun message')}</div></div>
         ${t.unread ? `<span class="unread">${t.unread}</span>` : `<span class="t2">${t.t ? hhmm(t.t) : ''}</span>`}
       </div>`).join('') + '<div class="empty">Nouvelle conversation : passez par l\'annuaire.</div>';
-    box.querySelectorAll('[data-with]').forEach((el) => (el.onclick = () => go('chat', { with: el.dataset.with, name: el.dataset.name })));
+    box.querySelectorAll('[data-with]').forEach((el) => (el.onclick = () => go('chat', { with: el.dataset.with, name: el.dataset.name, system: el.dataset.with.startsWith('sys:') })));
   };
 
   VIEWS.chat = async (arg) => {
     S.thread = arg.with;
     screen.innerHTML = `${header(arg.name)}<div class="chat" id="chat"><div class="empty">Chargement…</div></div>
-      <div class="compose"><input id="msg" maxlength="300" placeholder="Message…"><button class="ib green" id="send">➤</button></div>`;
+      ${arg.system ? '<div class="empty">Message automatique : pas de réponse possible.</div>' : '<div class="compose"><input id="msg" maxlength="300" placeholder="Message…"><button class="ib green" id="send">➤</button></div>'}`;
     wire(); typingWire();
     const draw = async () => {
       const r = await req('messages', { with: arg.with });
       const box = $('#chat'); if (!box || S.view !== 'chat') return;
       if (r.error) return toast(r.error, 'err');
-      box.innerHTML = r.list.length ? r.list.map((m) => `<div class="bubble ${m.mine ? 'mine' : ''}"><div class="who">${m.mine ? 'Vous' : esc(m.from)} · ${hhmm(m.t)}</div>${esc(m.body)}</div>`).join('')
+      box.innerHTML = r.list.length ? r.list.map((m) => `<div class="bubble ${m.mine ? 'mine' : ''} ${arg.system ? 'sys' : ''}"><div class="who">${m.mine ? 'Vous' : esc(m.from)} · ${hhmm(m.t)}</div>${richBody(m.body)}</div>`).join('')
         : '<div class="empty">Aucun message.</div>';
       box.scrollTop = box.scrollHeight;
     };
     S.redrawChat = draw;
+    if (arg.system) { draw(); return; }
     const send = async () => {
       const i = $('#msg'); const body = i.value.trim(); if (!body) return;
       i.value = '';

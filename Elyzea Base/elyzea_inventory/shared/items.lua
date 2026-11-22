@@ -58,6 +58,17 @@ Items = {
         description = 'Permis de conduire Elyzea. Utilise-le pour le regarder ou le montrer.',
         client = { export = 'elyzea_permis.useLicense' } },
 
+    -- LSPD (elyzea_lspd) : objets professionnels et matériel de terrain
+    lspd_badge = { label = 'Insigne LSPD', weight = 120, stack = false, icon = '🛡️', close = true,
+        description = 'Insigne métallique du Los Santos Police Department. Utilise-le pour le regarder ou le présenter.' },
+    lspd_card = { label = 'Carte professionnelle LSPD', weight = 10, stack = false, icon = '🪪', close = true,
+        description = 'Carte professionnelle nominative du LSPD. Utilise-la pour la regarder ou la présenter.' },
+    carnet_pv = { label = 'Carnet de PV', weight = 150, stack = false, icon = '📒', close = true,
+        description = 'Carnet de procès-verbaux du LSPD (il faut aussi un crayon). Utilise-le pour rédiger une contravention.' },
+    crayon = { label = 'Crayon', weight = 10, stack = true, max = 5, icon = '✏️', description = 'Pour écrire.' },
+    ethylotest = { label = 'Éthylotest électronique', weight = 250, stack = false, icon = '🌬️', close = true,
+        description = 'Appareil de contrôle d\'alcoolémie du LSPD. Utilise-le face à la personne à contrôler.' },
+
     -- Soins (elyzea_ems)
     bandage       = { label = 'Bandage', weight = 100, stack = true, max = 20, icon = '🩹', description = 'Soigne légèrement.' },
     gauze         = { label = 'Compresse', weight = 100, stack = true, max = 20, icon = '🩹' },

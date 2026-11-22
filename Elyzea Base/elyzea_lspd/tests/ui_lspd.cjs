@@ -1,0 +1,96 @@
+// Aperçu de l'interface LSPD-OS dans Chromium avec un faux serveur (window.__LSPD_MOCK).
+// node tests/ui_lspd.cjs [dossier de captures]
+const { chromium } = require('playwright');
+const path = require('path');
+const out = process.argv[2] || path.join(__dirname, 'shots');
+require('fs').mkdirSync(out, { recursive: true });
+
+const MOCK = () => {
+  const now = Math.floor(Date.now() / 1000);
+  const sections = [
+    { key: 'PD', label: 'Patrouille et intervention', color: '#3b82f6', icon: '🚓', enabled: true, tools: {}, description: 'Patrouilles, interventions.' },
+    { key: 'CID', label: 'Division des enquêtes criminelles', color: '#a78bfa', icon: '🕵️', enabled: true, tools: {}, description: 'Enquêtes criminelles.' },
+    { key: 'GMU', label: 'Unité de lutte contre les gangs', color: '#ef4444', icon: '🗺️', enabled: true, tools: {}, description: 'Organisations criminelles.' },
+    { key: 'FSU', label: 'Police scientifique', color: '#06b6d4', icon: '🔬', enabled: true, tools: {}, description: 'Preuves et analyses.' },
+  ];
+  const cfg = { sections, classifications: [{ key: 'confidentiel', label: 'Confidentiel' }, { key: 'secret', label: 'Secret' }, { key: 'top_secret', label: 'Top Secret' }],
+    categories: { PD: ['Intervention'], CID: ['Homicide', 'Vol'], GMU: ['Organisation'], FSU: ['Expertise'] }, roles: { suspect: 'Suspect', victime: 'Victime', temoin: 'Témoin' },
+    entryKinds: { note: 'Note', note_conf: 'Note confidentielle', evenement: 'Événement', temoignage: 'Témoignage' }, reportKinds: { intervention: 'Rapport d\'intervention' },
+    evidenceSteps: [{ key: 'decouverte', label: 'Découverte' }, { key: 'enregistrement', label: 'Enregistrement' }, { key: 'scelle', label: 'Mise sous scellé' }, { key: 'analyse', label: 'Analyse' }, { key: 'archive', label: 'Archivage' }],
+    evidenceTypes: ['Douille'], analyses: [{ key: 'balistique', label: 'Balistique', game: 'match' }], reagents: ['Marquis', 'Mecke'], substances: [{ key: 'cocaine', label: 'Cocaïne', colors: ['#ccc', '#ccc'] }],
+    trainings: [], operationKinds: ['Opération tactique'], offenses: [], map: { image: 'about:blank', minX: -5661.2, maxX: 6694.0, minY: -4058.5, maxY: 8429.3 }, minigames: {}, xpLevels: [0, 100, 250, 500], idleLock: 5, idleLogout: 20 };
+  const me = { cid: 'L1', name: 'Léa Martin', matricule: 'LSPD-009', grade: 'Lieutenant', level: 9, tier: 'lieutenant', section: 'CID', role: 'membre', caps: { complete: true, create: true, ts_create: true, staff_view: true, badge: true },
+    tools: { citizens: 3, vehicles: 3, evidence: 3, reports: 3, dispatch: 2, training: 1 }, sections: { CID: 3, GMU: 1 } };
+  const dossier = { id: 7, ref: 'CID-2026-00007', section: 'CID', category: 'Homicide', classification: 'top_secret', title: 'Opération Corbeau', summary: 'Soupçon de taupe au sein du LSPD.\nInformations à ne pas diffuser.',
+    status: 'ouvert', creatorName: 'Léa Martin', t: now - 86400, u: now, level: 4, canClassifyTs: true, people: [{ id: 1, citizenid: 'Z1', name: 'Zoé Durand', role: 'suspect', notes: 'Vue sur les lieux' }], vehicles: [],
+    entries: [{ id: 1, kind: 'evenement', title: 'Appel anonyme', body: 'Signalement d\'une transaction à Grove Street.', event_at: '2026-11-20 22:10', author_name: 'Léa Martin', t: now - 7000, attachments: [] },
+      { id: 2, kind: 'note_conf', title: 'Source', body: 'Informateur fiable (B).', author_name: 'Léa Martin', t: now - 3000, attachments: [], mine: true }],
+    evidence: [], reports: [], chrono: [], shareList: [{ citizenid: 'L2', name: 'Luc Bernard', matricule: 'LSPD-010', level: 1, by_name: 'Léa Martin' }], history: [{ actor_name: 'Karl Weber', action: 'Consultation', details: 'CID-2026-00007', t: now }] };
+  const orgs = [{ id: 1, ref: 'LSPD-2026-CASE-01', name: 'Milicia', threat: 'CRITIQUE', origin: 'Mexicains', territory: 'Cayo', color: '#64748b', status: 'Archive historique — groupe non confirmé comme actif' },
+    { id: 8, ref: 'LSPD-2026-CASE-08', name: 'No Mercy', threat: 'CRITIQUE', origin: 'Afro-Américains', territory: 'Del Perro', color: '#9333ea', status: 'Archive historique' }];
+  const R = {
+    login: () => ({ ok: true, me, cfg, computer: 'Accueil' }),
+    home: () => ({ me, notifs: [{ id: 1, kind: 'partage', body: 'Dossier partagé : Karl Weber vous donne accès au dossier IAD-2026-00002.', link: 'dossier:7', t: now }], mine: 3, shared: [{ id: 7, ref: 'IAD-2026-00002', title: 'Contrôle interne', classification: 'secret', level: 1 }], alerts: 2, xp: 180, xpLevel: 2, pendingAnalyses: 0, lastLogin: '2026-11-22 18:00' }),
+    dossiers: () => ({ list: [{ ...dossier, shared: false }, { id: 8, ref: 'CID-2026-00008', section: 'CID', category: 'Vol', classification: 'confidentiel', title: 'Cambriolage Vinewood', status: 'ouvert', creatorName: 'Omar Diallo', u: now, level: 3 }] }),
+    dossier: () => ({ dossier }),
+    orgs: () => ({ list: orgs, level: 1 }),
+    territories: () => ({ list: [{ id: 1, org_id: 8, name: 'Del Perro', kind: 'zone', org: 'No Mercy', color: '#9333ea', contested: true, points: [{ x: -1880, y: -800 }, { x: -1320, y: -800 }, { x: -1320, y: -240 }, { x: -1880, y: -240 }] }], level: 1 }),
+    roster: () => ({ list: [{ cid: 'L2', name: 'Luc Bernard', matricule: 'LSPD-010', grade: 'Lieutenant', section: 'GMU', online: true }] }),
+    photo: () => ({ error: 'x' }),
+  };
+  window.__LSPD_MOCK = async (name, d) => {
+    if (name === 'req') { const f = R[d.action]; return f ? f(d.data) : { ok: true, list: [] }; }
+    if (name === 'admin') return { error: 'non simulé' };
+    return {};
+  };
+};
+
+(async () => {
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: 1 });
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|ERR_/.test(m.text())) errors.push(m.text()); });
+  await page.addInitScript(MOCK);
+  await page.goto('file://' + path.join(__dirname, '..', 'html', 'index.html'));
+  const post = (msg) => page.evaluate((m) => window.dispatchEvent(new MessageEvent('message', { data: m })), msg);
+  let n = 0; const fails = []; const check = (c, l) => { n++; if (!c) fails.push(l); console.log(`  ${c ? 'ok  ' : 'ÉCHEC'} ${l}`); };
+
+  await post({ action: 'os', show: true, screen: 'login', computer: 'Accueil', name: 'Léa Martin' });
+  check(await page.isVisible('#lg'), 'écran d\'identification');
+  await page.screenshot({ path: path.join(out, '1_login.png') });
+  await page.fill('#lg', 'LSPD-0009'); await page.fill('#pw', '123456'); await page.click('#go');
+  await page.waitForSelector('.desk');
+  check(await page.isVisible('#nav a[data-v="dossiers"]'), 'bureau et navigation');
+  check(!(await page.isVisible('#nav a[data-a="FSU"]')), 'section sans accès absente du menu');
+  await page.waitForTimeout(200);
+  await page.screenshot({ path: path.join(out, '2_accueil.png') });
+  await page.click('#nav a[data-v="dossiers"]'); await page.waitForSelector('[data-d="7"]');
+  await page.screenshot({ path: path.join(out, '3_dossiers.png') });
+  await page.click('[data-d="7"]'); await page.waitForSelector('.banner.ts');
+  check(await page.isVisible('.banner.ts'), 'bandeau Top Secret');
+  await page.click('.tabs [data-t="journal"]'); await page.waitForSelector('.entry.note_conf');
+  await page.screenshot({ path: path.join(out, '4_dossier_journal.png') });
+  await page.click('.tabs [data-t="access"]'); await page.waitForSelector('#sh');
+  await page.screenshot({ path: path.join(out, '5_dossier_acces.png') });
+  await page.click('#nav a[data-a="GMU"]').catch(() => {});
+  await page.evaluate(() => OS.go('orgs')); await page.waitForSelector('[data-o="8"]');
+  await page.evaluate(() => OS.go('gmap')); await page.waitForSelector('.zone');
+  check(await page.isVisible('.zone.contested'), 'carte : zone contestée affichée');
+  await page.screenshot({ path: path.join(out, '6_carte_gmu.png') });
+  // Injection : un nom piégé ne doit jamais devenir du HTML
+  await page.evaluate(() => toast('<img src=x onerror="window.__x=1">'));
+  check(!(await page.evaluate(() => window.__x)), 'texte jamais interprété comme du HTML');
+  await post({ action: 'os', show: false });
+  await post({ action: 'overlay', name: 'card', data: { valid: false, status: 'Révoqué : Changement de grade', meta: { kind: 'card', serial: 'LSPD-C-004211', name: 'Léa Martin', firstname: 'Léa', lastname: 'Martin', matricule: 'LSPD-009', grade: 'Lieutenant', section: 'CID', sectionLabel: 'Division des enquêtes criminelles', issued: '22/11/2026' } } });
+  await page.waitForSelector('.idcard');
+  check(await page.isVisible('.void'), 'carte révoquée marquée INVALIDE');
+  await page.screenshot({ path: path.join(out, '7_carte_pro.png') });
+  await post({ action: 'overlay', name: 'card', data: { valid: true, status: 'Valide', meta: { kind: 'badge', serial: 'LSPD-B-118204', matricule: 'LSPD-009', grade: 'Lieutenant' } } });
+  await page.waitForSelector('.badge3d');
+  await page.screenshot({ path: path.join(out, '8_insigne.png') });
+  check(errors.length === 0, 'aucune erreur JavaScript' + (errors.length ? ' : ' + errors.join(' | ') : ''));
+  await browser.close();
+  console.log(`\n${n - fails.length}/${n} vérifications`);
+  process.exit(fails.length ? 1 : 0);
+})();
