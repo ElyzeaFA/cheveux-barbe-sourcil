@@ -6,7 +6,7 @@ Dépendance unique : `elyzea_core`. Aucune autre ressource n'est nécessaire.
 1. Dossier `elyzea_police` dans `resources` (déjà fait dans `Elyzea Base`).
 2. `server.cfg` : `ensure elyzea_police` **après** `elyzea_core` et `admin_menu` (déjà ajouté, sous `elyzea_illegal`).
 3. Base de données : les tables sont créées **automatiquement** au démarrage. `sql/install.sql` contient les mêmes requêtes si tu préfères les lancer à la main.
-4. Premier démarrage : les grades de `Config.DefaultGrades` sont créés (Cadet → Commissaire) et le métier `police` est déclaré dans le core.
+4. Premier démarrage : les grades de `Config.DefaultGrades` sont créés (Recrue → Chef de la police, hiérarchie officielle du LSPD) et le métier `police` est déclaré dans le core.
 5. Nommer le premier chef : menu admin (F10) › **Métier staff** › choisir le joueur › grade 👑 › *Recruter*.
 
 Tables : `police_wanted`, `police_grades`, `police_employees`, `police_admin_log`, `police_reports`, `police_report_history`, `police_fines`, `police_alerts`.

@@ -388,3 +388,13 @@ Ely.notify({ description = 'Bonjour', type = 'success' })   -- avec shared_scrip
 
 **Événements** : `elyzea:client:playerLoaded`, `elyzea:client:playerUnloaded`, `elyzea:client:onJobUpdate`,
 `elyzea:client:onMoneyChange` (client) ; `elyzea:server:playerLoaded`, `elyzea:server:playerUnloaded` (serveur).
+
+---
+
+## 12. LSPD : système informatique (`elyzea_lspd`)
+
+Ordinateurs du LSPD (E devant un poste), comptes personnels avec identifiants envoyés sur le téléphone de service,
+sections (PD, CID, GMU, NU, VU, SWAT, IAD, FSU), dossiers Confidentiel / Secret / Top Secret avec partages individuels,
+personnel (promotions, carrière, badges), preuves et chaîne de conservation, base GMU avec carte des territoires, mini-jeux.
+Après le premier démarrage : `/lspd_admin` (permission admin_menu « LSPD : système informatique »).
+Mode d'emploi complet : [`Elyzea Base/elyzea_lspd/README.md`](Elyzea%20Base/elyzea_lspd/README.md).

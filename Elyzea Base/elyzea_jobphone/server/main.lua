@@ -53,6 +53,10 @@ local TABLES = {
 CreateThread(function()
     local ok, err = pcall(function()
         for _, q in ipairs(TABLES) do MySQL.query.await(q) end
+        -- Messages automatiques (ex. identifiants informatiques LSPD) : jusqu'à 1 000 caractères
+        local len = MySQL.scalar.await([[SELECT CHARACTER_MAXIMUM_LENGTH FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE()
+            AND TABLE_NAME = 'jobphone_messages' AND COLUMN_NAME = 'body']])
+        if tonumber(len) and tonumber(len) < 1000 then MySQL.query.await('ALTER TABLE `jobphone_messages` MODIFY `body` VARCHAR(1000) NOT NULL') end
         for _, r in ipairs(MySQL.query.await('SELECT `citizenid`, `job`, `number` FROM `jobphone_numbers`') or {}) do
             JP.numbers[r.job] = JP.numbers[r.job] or {}
             JP.numbers[r.job][r.citizenid] = r.number
@@ -207,12 +211,15 @@ function A.threads(src, me)
         WHERE `unit` = ? AND (`to_cid` IS NULL OR `to_cid` = ? OR `from_cid` = ?) ORDER BY `id` DESC LIMIT 400]], { me.unit, me.cid, me.cid }) or {}
     local reads = {}
     for _, r in ipairs(MySQL.query.await('SELECT `conv`, `last_id` FROM `jobphone_reads` WHERE `citizenid` = ?', { me.cid }) or {}) do reads[r.conv] = r.last_id end
-    local names = {}
+    local names, system = {}, {}
     for _, e in ipairs(Bridge(me.res, 'roster', src) or {}) do names[e.cid] = e.name end
+    -- Expéditeurs automatiques (« sys:… », ex. Administration LSPD) : lecture seule
+    for _, m in ipairs(rows) do if tostring(m.from_cid):sub(1, 4) == 'sys:' then names[m.from_cid] = m.from_name system[m.from_cid] = true end end
     local byConv, list = {}, {}
     local function Get(key, other)
         if not byConv[key] then
-            byConv[key] = { key = other and other or 'group', name = other and (names[other] or 'Ancien collègue') or ('Canal ' .. me.unitLabel), unread = 0, group = other == nil }
+            byConv[key] = { key = other and other or 'group', name = other and (names[other] or 'Ancien collègue') or ('Canal ' .. me.unitLabel), unread = 0, group = other == nil,
+                system = other ~= nil and system[other] == true }
             list[#list + 1] = byConv[key]
         end
         return byConv[key]
@@ -263,6 +270,7 @@ function A.send(src, me, d)
     if lastMsg[src] and now - lastMsg[src] < Config.Messages.cooldownMs then return { error = 'Doucement.' } end
     lastMsg[src] = now
     local other = d.with ~= 'group' and Clean(d.with, 64) or nil
+    if other and other:sub(1, 4) == 'sys:' then return { error = 'Message automatique : réponse impossible.' } end
     local target
     if other then
         -- Destinataire : employé de la même unité (en ligne ou non)
@@ -514,3 +522,20 @@ exports('GetMyNumber', function(src)
     return me and MyNumber(me) or nil
 end)
 exports('IsInCall', function(src) return JP.inCall[tonumber(src) or -1] ~= nil end)
+
+-- Message automatique dans le téléphone de service d'un employé (reçu même hors ligne).
+-- unit : unité du téléphone (« elyzea_police », « elyzea_police:bcso »…), sender : nom affiché.
+-- exports.elyzea_jobphone:SystemMessage('elyzea_police', citizenid, 'Administration LSPD', 'texte')
+exports('SystemMessage', function(unit, cid, sender, body)
+    if not JP.ready or type(unit) ~= 'string' or type(cid) ~= 'string' then return false end
+    body = tostring(body or ''):gsub('[%z\1-\9\11-\31<>]', ''):sub(1, 1000)
+    if body == '' then return false end
+    sender = Clean(sender, 60)
+    if sender == '' then sender = 'Système' end
+    local key = 'sys:' .. (sender:lower():gsub('[^%w]', '')):sub(1, 40)
+    local id = MySQL.insert.await('INSERT INTO `jobphone_messages` (`unit`, `from_cid`, `from_name`, `to_cid`, `body`) VALUES (?, ?, ?, ?, ?)', { unit, key, sender, cid, body })
+    if not id then return false end
+    local src = core:GetSourceByCitizenId(cid)
+    if src then TriggerClientEvent('elyzea_jobphone:client:message', src, { id = id, from = sender, fromCid = key, body = body, t = os.time(), with = key, system = true }) end
+    return true
+end)

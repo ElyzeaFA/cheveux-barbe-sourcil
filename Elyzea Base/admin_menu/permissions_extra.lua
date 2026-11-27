@@ -48,6 +48,7 @@ local EXTRA = {
     { key = 'pier_manage',   label = 'Parc de Del Perro : grande roue et montagnes russes (ouvrir / fermer, prix des tickets, paiement, durées, vendeur de tickets, remise à zéro, tickets offerts) (elyzea_pier)', cat = 'Joueurs' },
     { key = 'lettres_manage', label = 'Lettres : réglages de la correspondance (caractères et pages maximum, styles d\'écriture, papiers, consommation des feuilles, enveloppes, animation) et liste des dernières lettres (elyzea_lettres)', cat = 'Gestion' },
     { key = 'cachettes_manage', label = 'Cachettes véhicules : catégories, capacités, emplacements, mini-jeux, inspection policière, objets interdits, cachettes d\'un véhicule (elyzea_cachettes)', cat = 'Illégal' },
+    { key = 'lspd_admin', label = 'LSPD : système informatique (grades et droits, sections, permissions, ordinateurs, contenus, comptes, journaux, sauvegardes) · /lspd_admin (elyzea_lspd)', cat = 'Métiers' },
     { key = 'labs_manage',   label = 'Laboratoires : créer, modifier, propriétaire, niveau, intérieurs, horaires et réglages des attaques, annuler une attaque (elyzea_labs)', cat = 'Illégal' },
 }
 

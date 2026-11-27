@@ -65,6 +65,7 @@ server_scripts {
     '@elyzea_core/lib/MySQL.lua',
     'tattoo_data.lua',
     'server/storage.lua',
+    'fondateurs.lua',                 -- Fondateurs permanents (jamais perdus avec data/ ou config.lua)
     'server/main.lua',
     'server/bridge.lua',
     'server/payment.lua',             -- dollars / pesos (règle elyzea_change)

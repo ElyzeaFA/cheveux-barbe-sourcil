@@ -15,6 +15,7 @@ Fonctionne à côté d'ESX, QBCore, ox_core, etc.
    ensure admin_menu
    ```
 3. Donne-toi le grade Fondateur, au choix :
+   - **recommandé** : ajoute ta licence dans `fondateurs.lua` (Fondateur permanent, jamais perdu même si `config.lua` ou `data/` est remplacé) — tape `status` dans la console serveur pour la voir ;
    - ajoute ta licence dans `Config.Owners` (`config.lua`) — tape `status` dans la console serveur pour la voir ;
    - ou, connecté au serveur, tape dans la console : `setrank <ton_id> fondateur`.
 4. Redémarre la ressource. En jeu : **F10** pour le menu, **F2** pour le noclip.

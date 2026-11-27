@@ -36,7 +36,16 @@ end
 local NAME_SQL = [[CONCAT(JSON_UNQUOTE(JSON_EXTRACT(`charinfo`, '$.firstname')), ' ', JSON_UNQUOTE(JSON_EXTRACT(`charinfo`, '$.lastname')))]]
 local NAME_SQL_REV = [[CONCAT(JSON_UNQUOTE(JSON_EXTRACT(`charinfo`, '$.lastname')), ' ', JSON_UNQUOTE(JSON_EXTRACT(`charinfo`, '$.firstname')))]]
 
-P.Actions.citizenSearch = { perm = 'search', fn = function(_, d)
+-- Agence dont on lit / écrit le fichier (nil = fichier commun, Config.SharedRecords)
+function P.RecJob(src) if Config.SharedRecords == true then return nil end return P.MyJob(src) or P.MainJob() end
+local function And(src, sql, params)
+    local job = P.RecJob(src)
+    if not job then return sql end
+    params[#params + 1] = job
+    return sql .. ' AND `job` = ?'
+end
+
+P.Actions.citizenSearch = { perm = 'search', fn = function(src, d)
     local q = P.Clean(d.q, 60)
     if #q < 2 then return { error = 'Tapez au moins 2 lettres du nom ou du prénom.' } end
     local like = Like(q)
@@ -59,15 +68,6 @@ P.Actions.citizenSearch = { perm = 'search', fn = function(_, d)
     table.sort(list, function(a, b) return a.name < b.name end)
     return { list = list }
 end }
-
--- Agence dont on lit / écrit le fichier (nil = fichier commun, Config.SharedRecords)
-function P.RecJob(src) if Config.SharedRecords == true then return nil end return P.MyJob(src) or P.MainJob() end
-local function And(src, sql, params)
-    local job = P.RecJob(src)
-    if not job then return sql end
-    params[#params + 1] = job
-    return sql .. ' AND `job` = ?'
-end
 
 P.Actions.citizenGet = { perm = 'search', fn = function(src, d)
     local cid = P.Clean(d.cid, 50)

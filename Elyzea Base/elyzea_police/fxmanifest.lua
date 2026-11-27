@@ -28,6 +28,7 @@ server_scripts {
     'server/citizen.lua',
     'server/phone.lua',
     'server/api.lua',
+    'server/lspd.lua',        -- pont vers le système informatique LSPD (elyzea_lspd)
 }
 
 client_scripts {

@@ -274,7 +274,7 @@ function P.SeedGrades(job)
         MySQL.insert.await('INSERT INTO `police_grades` (`job`, `name`, `level`, `salary`, `perms`, `is_default`) VALUES (?, ?, ?, ?, ?, ?)',
             { job, g.name, g.level, g.salary or 0, P.EncodePerms(set), g.default and 1 or 0 })
     end
-    print(('^2[Police] Grades par défaut créés pour %s (Cadet → Commissaire).^0'):format(job))
+    print(('^2[Police] Grades par défaut créés pour %s (Recrue → Chef de la police).^0'):format(job))
 end
 
 -- Métier de l'agence dans elyzea_core : un grade du core par niveau hiérarchique (job nil = toutes)
@@ -356,6 +356,7 @@ P.applying = {}
 function P.ApplyGrade(cid, grade)
     local e = P.employees[cid]
     if not e or not grade then return false end
+    local before = P.grades[e.grade_id]
     e.grade_id = grade.id
     MySQL.update.await('UPDATE `police_employees` SET `grade_id` = ? WHERE `citizenid` = ?', { grade.id, cid })
     P.applying[cid] = true
@@ -370,6 +371,8 @@ function P.ApplyGrade(cid, grade)
         end
         P.PushState(src)
     end
+    -- Système informatique LSPD (elyzea_lspd) : historique, badges, notifications
+    TriggerEvent('elyzea_police:employee', 'grade', cid, { old = before and before.name, new = grade.name, oldLevel = before and before.level, newLevel = grade.level })
     return true
 end
 
@@ -385,6 +388,7 @@ function P.Hire(cid, name, grade)
     P.applying[cid] = nil
     local src = core:GetSourceByCitizenId(cid)
     if src then P.PushState(src) end
+    TriggerEvent('elyzea_police:employee', 'hired', cid, { grade = grade.name, job = job })
     return true, mat
 end
 
@@ -400,6 +404,7 @@ function P.Remove(cid)
     pcall(function() core:RemovePlayerFromJob(cid, e.job) end)
     P.applying[cid] = nil
     if src then P.PushState(src) end
+    TriggerEvent('elyzea_police:employee', 'removed', cid, { job = e.job })
     return true
 end
 
@@ -417,6 +422,7 @@ function P.Transfer(cid, grade)
     pcall(function() core:AddPlayerToJob(cid, grade.job, grade.level) end)
     P.applying[cid] = nil
     if src then P.PushState(src) end
+    TriggerEvent('elyzea_police:employee', 'transfer', cid, { new = grade.name, job = grade.job, matricule = mat })
     return true, mat
 end
 
@@ -478,6 +484,7 @@ AddEventHandler('elyzea:server:onJobUpdate', function(src, job, old)
         P.AddLog('Système', cid, P.Name(src), 'Départ', nil, nil, 'Métier changé hors de la tablette')
         P.employees[cid] = nil
         MySQL.update('DELETE FROM `police_employees` WHERE `citizenid` = ?', { cid })
+        TriggerEvent('elyzea_police:employee', 'removed', cid, { reason = 'Métier changé hors de la tablette' })
     end
     P.PushState(src)
 end)
