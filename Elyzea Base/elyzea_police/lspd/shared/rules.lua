@@ -4,7 +4,7 @@
 --  individuels) puis appelle ces fonctions à CHAQUE opération.
 --  Le client ne reçoit ces résultats que pour l'affichage.
 --
---  ctx = { cid, level, tier, caps = {clé=true}, section, role, grants = { {scope, target, level, expires} }, now }
+--  ctx = { cid, level, tier, caps = {clé=true}, section, role, secGrades = { [section] = {rank, access, head} }, grants = { {scope, target, level, expires} }, now }
 --  Niveaux de rubrique (section, outils communs) : 0 aucun · 1 consultation · 2 modification · 3 gestion
 --  Niveaux de dossier : 0 aucun · 1 consultation · 2 ajout d'informations · 3 modification · 4 gestion (partages, niveau, clôture)
 -- =====================================================================
@@ -32,7 +32,11 @@ function Rules.Grant(ctx, scope, target)
     return best
 end
 
-local function IsHead(ctx, sec) return ctx.section == sec and (ctx.role == 'responsable' or ctx.role == 'adjoint') end
+local function IsHead(ctx, sec)
+    if ctx.section == sec and (ctx.role == 'responsable' or ctx.role == 'adjoint') then return true end
+    local sg = ctx.secGrades and ctx.secGrades[sec]
+    return sg ~= nil and sg.head == true
+end
 Rules.IsHead = IsHead
 
 -- Niveau sur une section (sa base de données, ses dossiers, ses registres)
@@ -43,6 +47,9 @@ function Rules.SectionLevel(ctx, sec)
     if g == 0 then return 0 end
     local base = 0
     if ctx.section == sec then base = IsHead(ctx, sec) and 3 or Rules.GradeCap(ctx) end
+    -- Grade de section : accès à la section (consultation, compléter, créer) ; responsable = gestion
+    local sg = ctx.secGrades and ctx.secGrades[sec]
+    if sg then base = max(base, sg.head and 3 or (tonumber(sg.access) or 1)) end
     return max(base, g)
 end
 
@@ -71,7 +78,7 @@ function Rules.Dossier(ctx, d)
     if cls == 'confidentiel' then
         local ok = true
         -- Dossiers internes sensibles (IAD) : habilitation spécifique
-        if d.sensitive and (Rules.Grant(ctx, 'rubric', 'iad_sensitive') or 0) <= 0 and not (ctx.section == d.section and ctx.role == 'responsable') then ok = false end
+        if d.sensitive and (Rules.Grant(ctx, 'rubric', 'iad_sensitive') or 0) <= 0 and not IsHead(ctx, d.section) then ok = false end
         if ok then lvl = max(lvl, (IsHead(ctx, d.section) and 4) or sl) end
     elseif cls == 'secret' then
         if ctx.caps.secret_all or ctx.caps.ts_all then lvl = max(lvl, max(1, sl)) end

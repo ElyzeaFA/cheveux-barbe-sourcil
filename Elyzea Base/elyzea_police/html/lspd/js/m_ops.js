@@ -29,8 +29,12 @@ MODS.dispatch = async () => {
 };
 
 MODS.section = async (key) => {
-  const r = await api('section', { key });
+  const [r, sg] = await Promise.all([api('section', { key }), api('secGrades', { section: key })]);
   if (!ok(r)) return;
+  const grades = (sg && sg.grades) || [];
+  const canAssign = !!(sg && sg.canAssign);
+  const myRank = (sg && sg.myRank) || 0;
+  const mineSg = (S.me.secGrades || {})[key];
   const s = r.section;
   const lv = r.level;
   const tools = [];
@@ -44,10 +48,16 @@ MODS.section = async (key) => {
   for (const g of r.registries) tools.push(`<button class="btn" data-reg="${esc(g.key)}">📋 ${esc(g.label)}</button>`);
   t('operations', '📌', 'Opérations');
   main().innerHTML = `<div class="head"><div><h2>${esc(s.icon || '')} ${esc(s.key)} · ${esc(s.label)}</h2><div class="muted">${esc(s.description || '')}</div></div><span class="sp"></span>
-    <span class="tag mute">Mon accès : ${esc(LEVELS[lv])}${r.head ? ' · responsable' : ''}</span></div><div class="secbar" style="background:${esc(s.color)}"></div>
+    <span class="tag mute">Mon accès : ${esc(LEVELS[lv])}${mineSg ? ` · ${esc(mineSg.name)}` : ''}${r.head ? ' · responsable' : ''}</span></div><div class="secbar" style="background:${esc(s.color)}"></div>
     <div class="row" style="margin-bottom:14px">${tools.join('')}</div>
-    <div class="panel"><h3 style="margin-top:0">Membres (${r.members.length})</h3>${r.members.length ? `<table><tr><th>Agent</th><th>Grade</th><th>Fonction</th><th></th></tr>${r.members.map((m) => `<tr class="click" data-a="${esc(m.cid)}">
-      <td>${m.online ? '🟢' : '⚫'} ${esc(m.name)} <span class="muted small">${esc(m.matricule || '')}</span></td><td>${esc(m.grade)}</td><td>${m.role !== 'membre' ? `<span class="tag ${m.role === 'responsable' ? 'ok' : 'warn'}">${esc(m.role)}</span> ` : ''}${esc(m.func || '')}</td><td></td></tr>`).join('')}</table>` : '<div class="empty">Aucun membre affecté.</div>'}</div>`;
+    <div class="panel"><div class="row" style="align-items:center"><h3 style="margin:0">Membres (${r.members.length})</h3><span class="sp"></span>
+      ${canAssign ? '<button class="btn sm gold" id="sgAdd">＋ Attribuer un grade de section</button>' : ''}</div>
+      <div class="sg-ladder">${grades.map((g) => `<span class="sg-step ${g.head ? 'head' : ''}">${esc(g.name)}<small>${esc(LEVELS[g.access] || '')}${g.head ? ' · responsable' : ''}</small></span>`).join('<i>›</i>')}</div>
+      ${r.members.length ? `<table><tr><th>Agent</th><th>Grade de police</th><th>Grade de section</th><th>Fonction</th><th></th></tr>${r.members.map((m) => `<tr class="click" data-a="${esc(m.cid)}">
+      <td>${m.online ? '🟢' : '⚫'} ${esc(m.name)} <span class="muted small">${esc(m.matricule || '')}</span></td><td>${esc(m.grade)}</td>
+      <td>${m.secGrade ? `<span class="tag ${m.head ? 'ok' : 'mute'}">${esc(m.secGrade)}</span>` : '<span class="muted small">affectation principale</span>'}</td>
+      <td>${m.role !== 'membre' ? `<span class="tag ${m.role === 'responsable' ? 'ok' : 'warn'}">${esc(m.role)}</span> ` : ''}${esc(m.func || '')}</td>
+      <td>${canAssign && m.cid !== S.me.cid && (m.secRank || 0) < myRank ? `<button class="btn sm" data-sg="${esc(m.cid)}">Grade</button>` : ''}</td></tr>`).join('')}</table>` : '<div class="empty">Aucun membre : attribuez un grade de section à un agent.</div>'}</div>`;
   $$('[data-go]').forEach((b) => (b.onclick = () => {
     const g = b.dataset.go;
     if (g === 'dossiers') return OS.go('dossiers', { section: key });
@@ -57,7 +67,19 @@ MODS.section = async (key) => {
     OS.go(g);
   }));
   $$('[data-reg]').forEach((b) => (b.onclick = () => OS.go('registry', b.dataset.reg)));
-  $$('[data-a]').forEach((el) => (el.onclick = () => OS.go('agent', el.dataset.a)));
+  $$('[data-a]').forEach((el) => (el.onclick = (e) => { if (e.target.closest('[data-sg]')) return; OS.go('agent', el.dataset.a); }));
+  // Grades de section : le responsable attribue des grades inférieurs au sien (la direction : tous)
+  const assignable = grades.filter((g) => g.rank < myRank);
+  const setGrade = async (cid, name, curId) => {
+    const v = await UI.form(`Grade de section ${key}${name ? ` : ${name}` : ''}`, [
+      ...(cid ? [] : [{ key: 'cid', label: 'Agent', type: 'select', options: (await roster(true)).map((a) => ({ v: a.cid, l: `${a.name} · ${a.matricule || '?'} · ${a.grade}` })) }]),
+      { key: 'gradeId', label: 'Grade de section', type: 'select', value: curId || '', options: [{ v: '', l: '— Retirer de la section —' }].concat(assignable.map((g) => ({ v: g.id, l: `${g.name}${g.head ? ' (responsable)' : ''} · ${LEVELS[g.access]}` }))) }],
+    'Enregistrer');
+    if (!v) return;
+    if (ok(await api('secAssign', { cid: cid || v.cid, section: key, gradeId: v.gradeId ? Number(v.gradeId) : null }))) MODS.section(key);
+  };
+  const add = $('#sgAdd'); if (add) add.onclick = () => setGrade(null, null, null);
+  $$('[data-sg]').forEach((b) => (b.onclick = () => { const m = r.members.find((x) => x.cid === b.dataset.sg); setGrade(m.cid, m.name, m.secGradeId); }));
 };
 
 // ---------- Registres (formulaires modifiables par l'administration) ----------

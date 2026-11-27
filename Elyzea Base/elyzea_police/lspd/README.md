@@ -6,7 +6,7 @@ Réalisation du cahier des charges « LSPD Elyzea v2.0 ». Il fait **partie de l
 |---|---|
 | `elyzea_police/lspd/config.lua` | réglages du système informatique (`LspdConfig`, séparés de `Config` de la police) |
 | `elyzea_police/lspd/server/`, `lspd/client/`, `lspd/shared/`, `lspd/data/` | code du LSPD |
-| `elyzea_police/html/lspd/` | interface de l'ordinateur, du terrain et de `/lspd_admin` (chargée dans un cadre de la page de la police par `html/lspd_bridge.js`) |
+| `elyzea_police/html/lspd/` | interface de l'ordinateur, du terrain et de `/lspd_admin` (chargée dans un cadre de la page de la police par `html/frames_bridge.js`) |
 | `elyzea_police/server/lspd.lua` | pont police ↔ LSPD (agents, grades, amendes) |
 | `elyzea_police/lspd/sql`, `lspd/docs`, `lspd/tests` | installation manuelle, dossiers GMU d'origine, tests |
 
@@ -23,7 +23,7 @@ Ce qu'il utilise :
 | Alcoolémie réelle | laboratoire `elyzea_ems` (export `GetAlcohol`) |
 | Menu admin | `admin_menu` (permission `lspd_admin`) |
 | Dispatch | alertes et unités d'`elyzea_police` |
-| K-9 | `elyzea_k9` inchangé |
+| K-9 | dossier `k9/` de la même ressource (centre cynophile : formation « Maître-chien (K-9) » exigée, application « Unité cynophile » du PC) |
 | PC posés avec l'éditeur | props au rôle `police_pc` (`noirx_police_laptop_prop`) repris comme ordinateurs |
 
 ## Installation
@@ -35,6 +35,31 @@ Ce qu'il utilise :
    - **Ordinateurs** › « Ordinateur à ma position » devant chaque poste (accueil, bureau CID, salle de commandement…).
    - **Agents et comptes** › affecter chaque agent à sa section (PD, CID, GMU, NU, VU, SWAT, IAD, FSU), nommer les responsables.
 5. Donner les objets `carnet_pv`, `crayon`, `ethylotest` aux agents de terrain (armurerie, boutique ou staff).
+
+## Le poste informatique (un vrai PC)
+- **Démarrage** : écran BIOS puis logo LSPD-OS (seulement si le poste était éteint depuis plus de 2 minutes ; un clic ou une touche passe l'animation).
+- **Écran de connexion** : horloge, date, carte de connexion (identifiant + code personnel). Session verrouillée : même écran, code seul.
+- **Bureau** : fond LSPD, icônes (double-clic), **fenêtre** d'application (déplacer par la barre de titre, double-clic ou ▢ pour agrandir,
+  ─ pour réduire dans la barre des tâches, ✕ pour fermer), **barre des tâches** (bouton Démarrer, application ouverte, réseau MDT, poste,
+  🔔 notifications, horloge), **menu Démarrer** (session et grades de section, recherche, toutes les applications, Verrouiller, Se déconnecter, Quitter le poste).
+- **Tout est dedans** :
+  - Accueil, base citoyenne, base véhicules, dossiers, preuves, rapports, dispatch (avec les unités en service) ;
+  - **MDT Police** : la tablette de la police (rapports, recherchés, carte, agents, direction, finances) s'ouvre par-dessus le PC mis en veille, puis le PC revient tel quel ;
+  - **Unité cynophile** (chiens, maîtres-chiens formés, centres) ;
+  - **Mes sections** (dossier) et chaque section accessible ;
+  - effectifs, formations, pellicule, mon compte, journaux.
+- L'ancien prop « PC Police / NOIR X » (`noirx_police_laptop_prop`, jamais terminé) est remplacé : ses fonctions (unités en service, rapports) sont dans ce PC.
+  **Aucun module NOIR X n'est branché sur le PC de la police.**
+
+## Grades de section
+- Chaque section a **ses propres grades** (ex. CID : Inspecteur stagiaire, Inspecteur, Inspecteur principal, **Chef du CID**), créés au premier démarrage
+  (`LspdConfig.SectionGrades`), modifiables dans `/lspd_admin` › **Grades de section** (nom, rang, accès, responsable).
+- Un agent peut avoir **un grade dans plusieurs sections**, en plus de son grade de police et de son affectation principale.
+- **Avoir un grade de section = voir cette section sur son ordinateur** (menu Démarrer, dossier « Mes sections »), avec l'accès du grade :
+  consultation, compléter / modifier, ou créer. Un grade **responsable** gère la section (comme un chef de section).
+- **Attribution** : staff (`/lspd_admin` › Grades de section › Attribuer), direction (capacité « accès global »), ou **le responsable de la section**
+  depuis la page de la section, pour les grades **inférieurs au sien** (jamais sur lui-même). Chaque changement est historisé (carrière, journal)
+  et l'agent est prévenu ; son ordinateur se met à jour tout de suite.
 
 ## Fonctionnement
 - **Comptes** : à l'entrée au LSPD, compte créé et identifiants (`LSPD-0472` + code temporaire) envoyés sur le téléphone de service. Changement de code obligatoire à la première connexion. Seule une empreinte SHA-256 salée est gardée. Un personnage ne peut ouvrir que son propre compte. Blocage 5 min après 5 erreurs, verrouillage après 5 min d'inactivité, déconnexion après 20 min, tout journalisé. Réinitialisation par un supérieur habilité (nouveau code sur le téléphone).
@@ -62,6 +87,7 @@ Ce qu'il utilise :
 | **E** devant un ordinateur | Ouvrir l'ordinateur LSPD |
 | `/lspd_photo [légende]` | Photo dans la pellicule LSPD |
 | `/lspd_admin` | Administration (staff) |
+| `/k9_pnj [nom]` · `/k9_pnj_retirer` | Poser / retirer un PNJ de centre cynophile (staff) |
 | `/lspd_debloquer` | Libère la souris en cas de souci d'interface |
 | Utiliser *Insigne* / *Carte professionnelle* / *Carnet de PV* / *Éthylotest* | Depuis l'inventaire |
 
@@ -77,9 +103,9 @@ exports.elyzea_police:IsBadgeValid(serial)
 ```
 
 ## Tests hors jeu
-- `python3 lspd/tests/run_lspd_sim.py <socket MariaDB>` : vrais fichiers serveur sur une vraie base, critères du §17, puis redémarrage (108 vérifications).
-- `NODE_PATH=$(npm root -g) node lspd/tests/ui_lspd.cjs` : aperçu de l'interface dans Chromium (8 vérifications).
-- `NODE_PATH=$(npm root -g) node lspd/tests/ui_bridge.cjs` : l'interface LSPD dans la page de la police (cadre, souris, requêtes `lspd_…`), 11 vérifications.
+- `python3 lspd/tests/run_lspd_sim.py <socket MariaDB>` : vrais fichiers serveur sur une vraie base, critères du §17, puis redémarrage (125 vérifications, grades de section compris).
+- `NODE_PATH=$(npm root -g) node lspd/tests/ui_lspd.cjs` : le PC dans Chromium : démarrage, connexion, bureau, menu Démarrer, fenêtres, applications (20 vérifications).
+- `NODE_PATH=$(npm root -g) node lspd/tests/ui_bridge.cjs` : l'interface LSPD dans la page de la police (cadre, souris, veille pendant le MDT, requêtes `lspd_…`), 13 vérifications.
 
 ## Limites connues
 - **Non testé sur un serveur FiveM** : code serveur testé hors jeu, interface prévisualisée dans un navigateur ; animations, capture d'écran et objets à vérifier en jeu.

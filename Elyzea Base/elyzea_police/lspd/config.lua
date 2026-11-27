@@ -283,3 +283,23 @@ LspdConfig.Messages = {
     assign = 'Dispatch : vous êtes affecté(e) à l\'intervention « %s » par %s.',
     suspend = 'Votre accès informatique LSPD est %s.',
 }
+
+-- ---------------------------------------------------------------------
+-- Grades de section : chaque section a ses propres grades, attribuables aux agents
+-- (en plus de leur grade de police). Un agent peut avoir un grade dans plusieurs sections.
+-- Avoir un grade de section donne accès à cette section :
+--   access 1 = consultation · 2 = compléter / modifier · 3 = créer et gérer ses dossiers
+--   head = responsable de la section (gestion complète, attribue les grades de sa section
+--   inférieurs au sien). Créés au premier démarrage, modifiables dans /lspd_admin › Sections.
+-- ---------------------------------------------------------------------
+LspdConfig.SectionGrades = {
+    PD   = { { 'Patrouilleur', 2 }, { 'Chef de patrouille', 3 }, { 'Superviseur de patrouille', 3, true } },
+    CID  = { { 'Inspecteur stagiaire', 2 }, { 'Inspecteur', 3 }, { 'Inspecteur principal', 3 }, { 'Chef du CID', 3, true } },
+    GMU  = { { 'Analyste', 2 }, { 'Enquêteur GMU', 3 }, { 'Chef du GMU', 3, true } },
+    NU   = { { 'Enquêteur stupéfiants', 3 }, { 'Enquêteur principal', 3 }, { 'Chef des stupéfiants', 3, true } },
+    VU   = { { 'Enquêteur des mœurs', 3 }, { 'Agent sous couverture', 3 }, { 'Chef des mœurs', 3, true } },
+    SWAT = { { 'Opérateur', 2 }, { 'Chef d\'équipe', 3 }, { 'Commandant SWAT', 3, true } },
+    IAD  = { { 'Enquêteur IAD', 3 }, { 'Enquêteur principal IAD', 3 }, { 'Chef des affaires internes', 3, true } },
+    FSU  = { { 'Technicien de scène de crime', 2 }, { 'Expert scientifique', 3 }, { 'Chef de la police scientifique', 3, true } },
+    _default = { { 'Membre', 2 }, { 'Membre confirmé', 3 }, { 'Responsable', 3, true } },
+}

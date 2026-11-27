@@ -79,7 +79,18 @@ env.exports = setmetatable({}, { __call = function(_, n, fn) EXPORTS[n] = fn end
     }
     return R[res] or setmetatable({}, { __index = function() return function() end end })
 end })
-for _, f in ipairs({ 'elyzea_k9/config.lua', 'elyzea_k9/shared/k9.lua', 'elyzea_k9/server/main.lua', 'elyzea_k9/server/orders.lua', 'elyzea_k9/server/training.lua' }) do
+-- La police (même ressource) : fonctions appelées directement par le K9
+env.Police = { ready = true, Can = function(s, p) return p == 'k9' and PERM[tonumber(s)] == true end, OnDuty = function(s) return DUTY[tonumber(s)] == true end,
+    IsCop = function(s) return PERM[tonumber(s)] ~= nil end }
+-- Le LSPD (même ressource) : formations validées, staff
+TRAINED = {}
+env.L = { HasTraining = function(cid, key) return key == 'k9' and TRAINED[cid] == true end, IsStaff = function(s) return tonumber(s) == 1 end }
+CMDS = {}
+env.GlobalState = {}
+env.RegisterCommand = function(n, fn) CMDS[n] = fn end
+env.GetEntityHeading = function() return 90.0 end
+for _, f in ipairs({ 'elyzea_police/k9/config.lua', 'elyzea_police/k9/shared/k9.lua', 'elyzea_police/k9/server/main.lua', 'elyzea_police/k9/server/orders.lua',
+    'elyzea_police/k9/server/training.lua', 'elyzea_police/k9/server/trainer.lua' }) do
     -- hachages FiveM `NOM` → joaat('NOM')
     assert(load((py_read(f):gsub('`(%u[%u%d_]+)`', 'joaat("%1")')), '@' .. f, 't', env))()
 end
@@ -103,10 +114,10 @@ end
 
 if PHASE == 1 then
     print('— Base de données')
-    check(count("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME LIKE 'elyzea_k9_%'") == 2, '2 tables K9 créées')
+    check(count("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME LIKE 'elyzea_k9_%'") == 3, '3 tables K9 créées (chiens, historique, PNJ du centre cynophile)')
     local total = 0
-    for l = 1, env.Config.Progress.maxLevel - 1 do total = total + env.K9.XpFor(l) end
-    check(total > 8000 and total < 20000, ('progression équilibrée : %d XP du niveau 1 au niveau %d'):format(total, env.Config.Progress.maxLevel))
+    for l = 1, env.K9Config.Progress.maxLevel - 1 do total = total + env.K9.XpFor(l) end
+    check(total > 8000 and total < 20000, ('progression équilibrée : %d XP du niveau 1 au niveau %d'):format(total, env.K9Config.Progress.maxLevel))
 
     print('— Accès')
     check(not cb('elyzea_k9:open', 3).ok, 'civil : aucun accès')
@@ -118,6 +129,28 @@ if PHASE == 1 then
     GROUP[2].type = 'societe'
     check(not cb('elyzea_k9:open', 2).ok, 'type de groupe non autorisé : refusé')
     GROUP[2].type = 'gang'
+
+    print('— Centre cynophile (PNJ, formation K-9)')
+    local a0 = o1.sides[1].adopt
+    check(a0 and not a0.ok and not a0.trained and not a0.atTrainer, 'menu : adoption bloquée (pas formé, pas au centre)')
+    check(select(2, cb('elyzea_k9:create', 1, 'police', 'shepherd', 'detection', 'Rex')):find('formation'), 'sans formation K-9 validée : adoption refusée')
+    TRAINED.COP1 = true
+    check(select(2, cb('elyzea_k9:create', 1, 'police', 'shepherd', 'detection', 'Rex')):find('centre cynophile'), 'formé mais loin du PNJ : adoption refusée')
+    check(not cb('elyzea_k9:trainer', 1).ok, 'E sans PNJ à côté : refusé')
+    CMDS.k9_pnj(4, { 'Test' })
+    check(count('SELECT COUNT(*) FROM elyzea_k9_trainers') == 0, 'joueur non staff : /k9_pnj refusé')
+    CMDS.k9_pnj(1, { 'Centre', 'K9', 'Mission', 'Row' })
+    local tr = py_single('SELECT * FROM elyzea_k9_trainers')
+    check(tr and tr.name == 'Centre K9 Mission Row' and math.abs(tr.z - 29) < 0.01 and tr.h == 90, 'staff : PNJ posé à sa position (nom, cap)')
+    check(env.GlobalState.k9Trainers and #env.GlobalState.k9Trainers == 1, 'PNJ publié à tous les joueurs')
+    local tc = cb('elyzea_k9:trainer', 1)
+    check(tc.ok and not tc.hasDog, 'E devant le PNJ (formé) : menu d\'adoption')
+    TRAINED.COP1 = false
+    check(not cb('elyzea_k9:trainer', 1).ok, 'E devant le PNJ sans formation : refusé')
+    TRAINED.COP1 = true
+    check(not cb('elyzea_k9:trainer', 3).ok, 'civil : pas d\'accès au centre cynophile')
+    local o1b = cb('elyzea_k9:open', 1)
+    check(o1b.sides[1].adopt.ok, 'formé et au centre : adoption possible')
 
     print('— Création')
     check(select(2, cb('elyzea_k9:create', 1, 'police', 'chop', 'detection', 'Rex')):find('indisponible'), 'race réservée aux gangs refusée pour la police')

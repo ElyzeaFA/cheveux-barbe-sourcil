@@ -4,7 +4,7 @@ lua54 'yes'
 
 name 'elyzea_police'
 author 'Elyzea FA'
-description 'Métier Police Elyzea : interactions ALT, menu F6, service, alertes (générales et agent), amendes, tablette (tableau de bord, rapports, carte, agents, direction, employés, grades et permissions) et système informatique LSPD (ordinateurs, comptes, sections, dossiers, personnel, preuves, GMU, terrain, /lspd_admin)'
+description 'Métier Police Elyzea : interactions ALT, menu F6, service, alertes (générales et agent), amendes, tablette (tableau de bord, rapports, carte, agents, direction, employés, grades et permissions) unité cynophile K9 et système informatique LSPD (ordinateurs, comptes, sections, dossiers, personnel, preuves, GMU, terrain, /lspd_admin)'
 version '2.0.0'
 
 shared_scripts {
@@ -15,6 +15,9 @@ shared_scripts {
     'lspd/config.lua',
     'lspd/shared/sha256.lua',
     'lspd/shared/rules.lua',
+    -- Unité cynophile K9 (chiens de la police et des gangs)
+    'k9/config.lua',
+    'k9/shared/k9.lua',
 }
 
 server_scripts {
@@ -48,7 +51,14 @@ server_scripts {
     'lspd/server/field.lua',
     'lspd/server/dispatch.lua',
     'lspd/server/admin.lua',
+    'lspd/server/section_grades.lua',
+    'lspd/server/apps.lua',
     'lspd/server/api.lua',
+    -- Unité cynophile K9
+    'k9/server/main.lua',
+    'k9/server/orders.lua',
+    'k9/server/training.lua',
+    'k9/server/trainer.lua',
 }
 
 client_scripts {
@@ -63,6 +73,15 @@ client_scripts {
     -- Système informatique LSPD
     'lspd/client/main.lua',
     'lspd/client/field.lua',
+    -- Unité cynophile K9
+    'k9/client/main.lua',
+    'k9/client/dog.lua',
+    'k9/client/target.lua',
+    'k9/client/victim.lua',
+    'k9/client/training.lua',
+    'k9/client/preview.lua',
+    'k9/client/alt.lua',
+    'k9/client/trainer.lua',
 }
 
 ui_page 'html/index.html'
@@ -75,7 +94,11 @@ files {
     'html/tablet.js',
     'html/map.js',
     'html/img/*',      -- image facultative de la carte (html/img/map.jpg)
-    'html/lspd_bridge.js',
+    'html/frames_bridge.js',
+    'html/k9/index.html',
+    'html/k9/style.css',
+    'html/k9/brand.css',
+    'html/k9/app.js',
     'html/lspd/index.html',
     'html/lspd/style.css',
     'html/lspd/js/*.js',

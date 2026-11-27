@@ -1,7 +1,7 @@
 -- =====================================================================
 --  ELYZEA K9 - CLIENT : côté de la personne visée
 --  Mise au sol, maintien, intimidation. Les dégâts natifs des chiens K9
---  sont coupés : seuls des dégâts contrôlés (Config.Attack) s'appliquent,
+--  sont coupés : seuls des dégâts contrôlés (K9Config.Attack) s'appliquent,
 --  sans jamais descendre sous le plancher de santé (un chien ne tue pas).
 -- =====================================================================
 local REL = joaat('ELY_K9')

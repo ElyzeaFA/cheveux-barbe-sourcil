@@ -16,7 +16,7 @@ const ADMIN = {
   hide() { S.admin = false; $('#os').classList.add('hidden'); UI.close(); post('close'); },
   async reload(tab) { const r = await adm('overview'); if (ok(r)) { ADMIN.data = r; S.cfg.sections = r.sections; } ADMIN.go(tab || ADMIN.tab); },
   frame() {
-    const tabs = [['grades', '🎖️', 'Grades et droits'], ['sections', '🏛️', 'Sections'], ['members', '👮', 'Agents et comptes'], ['grants', '🔑', 'Autorisations'],
+    const tabs = [['grades', '🎖️', 'Grades et droits'], ['sections', '🏛️', 'Sections'], ['secgrades', '🎗️', 'Grades de section'], ['members', '👮', 'Agents et comptes'], ['grants', '🔑', 'Autorisations'],
       ['computers', '🖥️', 'Ordinateurs'], ['contents', '🧩', 'Contenus'], ['logs', '📜', 'Historiques'], ['backups', '💾', 'Sauvegardes']];
     $('#screen').innerHTML = `<div class="desk"><div class="top"><div class="brand">${SEAL.replace('class="seal"', '')}<div>LSPD<small>Administration du système</small></div></div><span class="sp"></span>
       <span class="chip">Staff · <b>/lspd_admin</b></span><button class="ib" id="cl">✕</button></div>
@@ -79,6 +79,46 @@ const ADMIN = {
     $('#nw').onclick = () => edit(null);
     $$('[data-e]').forEach((b) => (b.onclick = () => edit(D.sections.find((s) => s.key === b.dataset.e))));
     $$('[data-x]').forEach((b) => (b.onclick = async () => { if (await UI.confirm('Supprimer', `Supprimer la section ${b.dataset.x} ? (utilisée : elle sera désactivée)`, true)) { if (ok(await adm('sectionDelete', { key: b.dataset.x }))) ADMIN.reload('sections'); } }));
+  },
+
+  // ---------- Grades de section ----------
+  async t_secgrades() {
+    const [r, m] = await Promise.all([adm('secGrades'), adm('members')]);
+    if (!ok(r)) return;
+    const D = ADMIN.data;
+    const agents = (m.list || []);
+    const holders = (gid, sec) => agents.filter((a) => ((r.assigned || {})[a.cid] || {})[sec] === gid);
+    main().innerHTML = `<div class="head"><div><h2>Grades de section</h2><div class="muted">Chaque section a ses grades. Un agent qui a un grade dans une section la voit sur son ordinateur
+      (accès selon le grade). Le grade « responsable » gère la section et attribue les grades inférieurs au sien.</div></div><span class="sp"></span><button class="btn gold" id="sgAssign">＋ Attribuer à un agent</button></div>
+      ${D.sections.map((s) => { const list = r.list.filter((g) => g.section === s.key); return `<div class="panel" style="margin-bottom:12px">
+        <div class="row" style="align-items:center"><h3 style="margin:0"><i class="dot" style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${esc(s.color)}"></i> ${esc(s.key)} · ${esc(s.label)}</h3>
+        <span class="sp"></span><button class="btn sm" data-new="${esc(s.key)}">＋ Grade</button></div>
+        ${list.length ? `<table><tr><th>Rang</th><th>Grade</th><th>Accès à la section</th><th>Agents</th><th></th></tr>${list.map((g) => { const h = holders(g.id, s.key); return `<tr>
+          <td class="mono">${g.rank}</td><td><b>${esc(g.name)}</b> ${g.head ? '<span class="tag ok">responsable</span>' : ''}</td><td>${esc(LEVELS[g.access])}</td>
+          <td class="small">${h.length ? h.map((a) => esc(a.name)).join(', ') : '<span class="muted">—</span>'}</td>
+          <td><button class="btn sm" data-ed="${g.id}">Modifier</button><button class="btn sm danger" data-del="${g.id}">Supprimer</button></td></tr>`; }).join('')}</table>` : '<div class="empty">Aucun grade.</div>'}</div>`; }).join('')}`;
+    const edit = async (g, sec) => {
+      g = g || { section: sec, rank: (r.list.filter((x) => x.section === sec).reduce((a, x) => Math.max(a, x.rank), 0) + 1), access: 2, head: false };
+      const v = await UI.form(g.id ? `Grade de section · ${g.section}` : `Nouveau grade · ${g.section}`, [
+        { key: 'name', label: 'Nom', value: g.name, required: true },
+        { key: 'rank', label: 'Rang dans la section (1 = le plus bas)', type: 'number', value: g.rank },
+        { key: 'access', label: 'Accès à la section', type: 'select', value: g.access, options: [1, 2, 3].map((i) => ({ v: i, l: LEVELS[i] })) },
+        { key: 'head', label: 'Responsable de la section (gestion, attribue les grades inférieurs)', type: 'check', value: g.head }], 'Enregistrer');
+      if (!v) return;
+      if (ok(await adm('secGradeSave', { id: g.id, section: g.section, name: v.name, rank: Number(v.rank), access: Number(v.access), head: v.head }))) ADMIN.go('secgrades');
+    };
+    $$('[data-new]').forEach((b) => (b.onclick = () => edit(null, b.dataset.new)));
+    $$('[data-ed]').forEach((b) => (b.onclick = () => edit(r.list.find((g) => g.id === Number(b.dataset.ed)))));
+    $$('[data-del]').forEach((b) => (b.onclick = async () => { if (await UI.confirm('Supprimer', 'Supprimer ce grade de section ?', true)) { if (ok(await adm('secGradeDelete', { id: Number(b.dataset.del) }))) ADMIN.go('secgrades'); } }));
+    $('#sgAssign').onclick = async () => {
+      const v = await UI.form('Attribuer un grade de section', [
+        { key: 'cid', label: 'Agent', type: 'select', options: agents.map((a) => ({ v: a.cid, l: `${a.name} · ${a.matricule || '?'} · ${a.grade}` })) },
+        { key: 'gradeId', label: 'Grade de section (ou retirer)', type: 'select', options: D.sections.flatMap((s) => [{ v: `0:${s.key}`, l: `${s.key} · — retirer de la section —` }]
+          .concat(r.list.filter((g) => g.section === s.key).map((g) => ({ v: `${g.id}:${s.key}`, l: `${s.key} · ${g.name}${g.head ? ' (responsable)' : ''}` })))) }], 'Attribuer');
+      if (!v) return;
+      const [gid, sec] = v.gradeId.split(':');
+      if (ok(await adm('secAssign', { cid: v.cid, section: sec, gradeId: Number(gid) || null }))) ADMIN.go('secgrades');
+    };
   },
 
   // ---------- Agents et comptes ----------

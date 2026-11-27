@@ -4,13 +4,17 @@
    historique ; affichages du mode ciblage et des exercices)
    Toutes les actions passent par le serveur (aucune décision ici).
    ===================================================================== */
-const RES = typeof GetParentResourceName === 'function' ? GetParentResourceName() : 'elyzea_k9';
+// Page chargée dans un cadre de l'interface d'elyzea_police (html/frames_bridge.js) : nom de la ressource lu dans la page parente
+const RES = (() => {
+  try { if (window.parent !== window && typeof window.parent.GetParentResourceName === 'function') return window.parent.GetParentResourceName(); } catch (e) { /* aperçu */ }
+  return typeof GetParentResourceName === 'function' ? GetParentResourceName() : 'elyzea_police';
+})();
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 async function post(name, data = {}) {
   if (window.__k9mock) return window.__k9mock(name, data);
-  try { const r = await fetch(`https://${RES}/${name}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }); return await r.json(); }
+  try { const r = await fetch(`https://${RES}/k9_${name}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }); return await r.json(); }
   catch (e) { return {}; }
 }
 
@@ -62,6 +66,17 @@ function render() {
 function renderCreate() {
   const sd = sideData();
   const police = S.side === 'police';
+  // Police : le chien se choisit au centre cynophile (PNJ), après la formation K-9
+  if (police && sd.adopt && !sd.adopt.ok) {
+    post('previewStop');
+    $('#body').innerHTML = `<div class="adopt-lock">
+        <div class="ico">${sd.adopt.trained ? '📍' : '🎓'}</div>
+        <h2>${sd.adopt.trained ? 'Formation validée' : 'Formation K-9 requise'}</h2>
+        <p>${esc(sd.adopt.reason || '')}</p>
+        <ul><li class="${sd.adopt.trained ? 'ok' : ''}">${sd.adopt.trained ? '✓' : '○'} Formation « Maître-chien (K-9) » validée</li>
+          <li class="${sd.adopt.atTrainer ? 'ok' : ''}">${sd.adopt.atTrainer ? '✓' : '○'} Au centre cynophile, à côté du PNJ</li></ul></div>`;
+    return;
+  }
   const breeds = S.data.breeds.filter(b => b.sides[S.side]);
   S.draft = S.draft || { step: 1, breed: (breeds.find(b => b.available) || {}).id, specialty: null, name: '' };
   const D = S.draft;
@@ -256,3 +271,19 @@ document.addEventListener('keydown', (e) => {
   post('close');
 });
 $('[data-close]').onclick = () => post('close');
+
+// Le cadre ne prend la souris et le clavier que lorsque le menu ou une confirmation est affiché
+// (le ciblage et le suivi d'exercice restent affichés sans bloquer le jeu)
+(() => {
+  if (window.parent === window) return;
+  let last = null;
+  const check = () => {
+    const on = ['#menu', '#modal'].some((s) => { const el = document.querySelector(s); return el && !el.classList.contains('hidden'); });
+    if (on === last) return;
+    last = on;
+    try { window.parent.postMessage({ __frameActive: on }, '*'); } catch (e) { /* aperçu */ }
+  };
+  const mo = new MutationObserver(check);
+  ['#menu', '#modal'].forEach((s) => { const el = document.querySelector(s); if (el) mo.observe(el, { attributes: true, attributeFilter: ['class'] }); });
+  check();
+})();

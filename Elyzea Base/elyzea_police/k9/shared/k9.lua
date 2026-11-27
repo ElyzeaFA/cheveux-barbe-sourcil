@@ -4,21 +4,21 @@
 -- =====================================================================
 K9 = {}
 
-function K9.Breed(id) for _, b in ipairs(Config.Breeds) do if b.id == id then return b end end end
-function K9.Specialty(id) for _, s in ipairs(Config.Specialties) do if s.id == id then return s end end end
-function K9.Exercise(id) for _, e in ipairs(Config.Training.exercises) do if e.id == id then return e end end end
-function K9.SkillList(side) return Config.Skills[side] or {} end
+function K9.Breed(id) for _, b in ipairs(K9Config.Breeds) do if b.id == id then return b end end end
+function K9.Specialty(id) for _, s in ipairs(K9Config.Specialties) do if s.id == id then return s end end end
+function K9.Exercise(id) for _, e in ipairs(K9Config.Training.exercises) do if e.id == id then return e end end end
+function K9.SkillList(side) return K9Config.Skills[side] or {} end
 
 -- Expérience pour passer du niveau n au suivant
 function K9.XpFor(level)
-    local P = Config.Progress
+    local P = K9Config.Progress
     if level >= P.maxLevel then return 0 end
     return math.floor(P.xpBase + P.xpStep * ((level - 1) ^ P.xpPower))
 end
 
 -- Plafonds des compétences (selon la spécialité pour la police)
 function K9.Caps(dog)
-    if dog.side == 'gang' then return Config.GangCaps end
+    if dog.side == 'gang' then return K9Config.GangCaps end
     local s = K9.Specialty(dog.specialty)
     return s and s.caps or { sniff = 3, obey = 5, track = 3, attack = 3 }
 end
@@ -60,19 +60,19 @@ function K9.Effects(dog)
     e.sniffMs = math.floor(lerp(9000, 3500, k(sniff)))
     e.sniffHidden = sniff >= 3                           -- repère les cachettes de véhicule
     e.falsePositive = sniff <= 1 and 0.08 or (sniff == 2 and 0.04 or 0)
-    e.drugRadius = lerp(Config.Search.drugRadius[1], Config.Search.drugRadius[2], k(sniff))
+    e.drugRadius = lerp(K9Config.Search.drugRadius[1], K9Config.Search.drugRadius[2], k(sniff))
     -- pistage
     e.trackChance = clamp(0.45 + 0.11 * (track - 1) + (breedMod(dog, 'track') + specBonus(dog, 'track')) / 100, 0.25, 0.98)
     e.trackError = lerp(28.0, 4.0, k(track))             -- imprécision de la piste (mètres)
     e.trackRefresh = math.floor(lerp(7000, 2000, k(track)))
-    e.personRadius = lerp(Config.Search.personRadius[1], Config.Search.personRadius[2], k(track))
+    e.personRadius = lerp(K9Config.Search.personRadius[1], K9Config.Search.personRadius[2], k(track))
     -- attaque
     e.attackChance = clamp(0.42 + 0.12 * (attack - 1) + (breedMod(dog, 'attack') + specBonus(dog, 'attack')) / 100, 0.2, 0.97)
     e.attackRefuseArmed = attack <= 1 and obey <= 2       -- un chien peu dressé a peur d'une cible armée
-    e.holdSeconds = math.floor(lerp(Config.Attack.holdSeconds[1], Config.Attack.holdSeconds[2], k(attack)))
+    e.holdSeconds = math.floor(lerp(K9Config.Attack.holdSeconds[1], K9Config.Attack.holdSeconds[2], k(attack)))
     -- défense
-    e.defendRadius = lerp(Config.Defend.radius[1], Config.Defend.radius[2], k(defense)) * (1 + breedMod(dog, 'defense') / 100)
-    e.defendReactionMs = math.floor(lerp(Config.Defend.reactionMs[1], Config.Defend.reactionMs[2], k(defense)))
+    e.defendRadius = lerp(K9Config.Defend.radius[1], K9Config.Defend.radius[2], k(defense)) * (1 + breedMod(dog, 'defense') / 100)
+    e.defendReactionMs = math.floor(lerp(K9Config.Defend.reactionMs[1], K9Config.Defend.reactionMs[2], k(defense)))
     e.defendChance = clamp(0.5 + 0.12 * (defense - 1) + breedMod(dog, 'defense') / 100, 0.3, 0.98)
     -- intimidation
     e.intimLevel = clamp(intim + (breedMod(dog, 'intim') >= 6 and 1 or 0), 1, 5)
@@ -111,7 +111,7 @@ end
 -- Objet = stupéfiant ?
 function K9.IsDrug(name)
     if type(name) ~= 'string' then return false end
-    local D = Config.Drugs
+    local D = K9Config.Drugs
     for _, x in ipairs(D.exclude or {}) do if x == name then return false end end
     for _, x in ipairs(D.extra or {}) do if x == name then return true end end
     for _, p in ipairs(D.prefixes or {}) do if name:sub(1, #p) == p then return true end end

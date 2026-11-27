@@ -16,11 +16,17 @@ L.A.section = { fn = function(_, d, ctx)
     local members = {}
     for _, e in ipairs(L.Employees()) do
         local a = L.Agent(e.cid)
-        if a.section == key then
-            members[#members + 1] = { cid = e.cid, name = e.name, matricule = e.matricule, grade = e.grade, level = e.level, role = a.role, func = a.func, online = L.SrcOf(e.cid) ~= nil }
+        local sg = L.AgentSectionGrades and L.AgentSectionGrades(e.cid)[key]
+        if a.section == key or sg then
+            members[#members + 1] = { cid = e.cid, name = e.name, matricule = e.matricule, grade = e.grade, level = e.level, role = a.role, func = a.func, online = L.SrcOf(e.cid) ~= nil,
+                secGrade = sg and sg.name or nil, secGradeId = sg and sg.id or nil, secRank = sg and sg.rank or 0, head = sg and sg.head or (a.section == key and (a.role == 'responsable' or a.role == 'adjoint')) }
         end
     end
-    table.sort(members, function(a, b) if a.level ~= b.level then return a.level > b.level end return a.name < b.name end)
+    table.sort(members, function(a, b)
+        if (a.secRank or 0) ~= (b.secRank or 0) then return (a.secRank or 0) > (b.secRank or 0) end
+        if a.level ~= b.level then return a.level > b.level end
+        return a.name < b.name
+    end)
     local regs = {}
     for _, r in ipairs(L.Setting('registries') or {}) do if r.section == key then regs[#regs + 1] = { key = r.key, label = r.label } end end
     local counts = { open = tonumber(MySQL.scalar.await('SELECT COUNT(*) FROM `lspd_dossiers` WHERE `section` = ? AND `status` = \'ouvert\'', { key })) or 0 }

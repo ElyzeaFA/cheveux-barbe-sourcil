@@ -44,10 +44,10 @@ local SQL = {
 CreateThread(function()
     for _, q in ipairs(SQL) do
         local ok, err = pcall(MySQL.query.await, q)
-        if not ok then print('^1[elyzea_k9] table non créée : ' .. tostring(err) .. '^0') end
+        if not ok then print('^1[K9] table non créée : ' .. tostring(err) .. '^0') end
     end
     K9S.Ready = true
-    print('^2[elyzea_k9] prêt : chiens de la police et des gangs.^0')
+    print('^2[K9] prêt : chiens de la police et des gangs.^0')
 end)
 
 -- ---------------------------------------------------------------------
@@ -84,22 +84,22 @@ local function res(name) return GetResourceState(name) == 'started' end
 -- → true, info  |  false, raison
 function K9S.Access(src, side, duty)
     if side == 'police' then
-        if not Config.Police.enabled then return false, 'Unité cynophile désactivée.' end
-        if not res('elyzea_police') then return false, 'Police indisponible.' end
-        local ok, has = pcall(function() return exports.elyzea_police:HasPermission(src, Config.Police.permission) end)
+        if not K9Config.Police.enabled then return false, 'Unité cynophile désactivée.' end
+        if not Police or not Police.ready then return false, 'Police indisponible.' end
+        local ok, has = pcall(function() return Police.Can(tonumber(src), K9Config.Police.permission) end)
         if not ok or not has then return false, 'Ton grade n\'a pas accès à l\'unité cynophile.' end
-        if duty and Config.Police.requireDuty then
-            local ok2, on = pcall(function() return exports.elyzea_police:IsOnDuty(src) end)
+        if duty and K9Config.Police.requireDuty then
+            local ok2, on = pcall(function() return Police.OnDuty(tonumber(src)) end)
             if not ok2 or not on then return false, 'Prends ton service d\'abord.' end
         end
         return true, { group = 'police' }
     elseif side == 'gang' then
-        if not Config.Gang.enabled then return false, 'Chiens de gang désactivés.' end
+        if not K9Config.Gang.enabled then return false, 'Chiens de gang désactivés.' end
         if not res('elyzea_illegal') then return false, 'Groupes indisponibles.' end
         local ok, g = pcall(function() return exports.elyzea_illegal:GetPlayerGroup(src) end)
         if not ok or type(g) ~= 'table' then return false, 'Tu ne fais partie d\'aucun groupe.' end
-        if not (Config.Gang.groupTypes or {})[g.type] then return false, 'Ton groupe ne peut pas avoir de chiens.' end
-        local ok2, has = pcall(function() return exports.elyzea_illegal:HasGroupPermission(src, Config.Gang.permission) end)
+        if not (K9Config.Gang.groupTypes or {})[g.type] then return false, 'Ton groupe ne peut pas avoir de chiens.' end
+        local ok2, has = pcall(function() return exports.elyzea_illegal:HasGroupPermission(src, K9Config.Gang.permission) end)
         if not ok2 or not has then return false, 'Ton grade n\'a pas accès aux chiens du groupe.' end
         return true, { group = g.name, groupLabel = g.label, color = g.color }
     end
@@ -135,7 +135,7 @@ end
 function K9S.History(d, kind, label, xp)
     MySQL.insert.await('INSERT INTO `elyzea_k9_history` (`dog_id`, `kind`, `label`, `xp`) VALUES (?, ?, ?, ?)', { d.id, kind, label:sub(1, 120), int(xp, 0) })
     MySQL.update.await([[DELETE FROM `elyzea_k9_history` WHERE `dog_id` = ? AND `id` NOT IN
-        (SELECT `id` FROM (SELECT `id` FROM `elyzea_k9_history` WHERE `dog_id` = ? ORDER BY `id` DESC LIMIT ?) x)]], { d.id, d.id, Config.Progress.historyKeep })
+        (SELECT `id` FROM (SELECT `id` FROM `elyzea_k9_history` WHERE `dog_id` = ? ORDER BY `id` DESC LIMIT ?) x)]], { d.id, d.id, K9Config.Progress.historyKeep })
 end
 
 -- Compteurs du jour (anti-farm)
@@ -147,10 +147,10 @@ end
 function K9S.AddXp(src, d, amount, kind, label)
     Day(d)
     amount = math.max(0, int(amount, 0))
-    local cap = kind == 'train' and Config.Training.dailyCap or Config.MissionXp.dailyCap
+    local cap = kind == 'train' and K9Config.Training.dailyCap or K9Config.MissionXp.dailyCap
     local field = kind == 'train' and 'trainXp' or 'missionXp'
     amount = math.min(amount, math.max(0, cap - (d.stats[field] or 0)))
-    local maxL = Config.Progress.maxLevel
+    local maxL = K9Config.Progress.maxLevel
     if amount <= 0 or d.level >= maxL then
         if amount <= 0 and src then Notify(src, ('%s a assez travaillé aujourd\'hui : plus d\'expérience pour ce type d\'activité.'):format(d.name), 'inform') end
         K9S.Save(d)
@@ -162,7 +162,7 @@ function K9S.AddXp(src, d, amount, kind, label)
     while d.level < maxL and d.xp >= K9.XpFor(d.level) do
         d.xp = d.xp - K9.XpFor(d.level)
         d.level = d.level + 1
-        d.points = d.points + Config.Progress.pointsPerLevel + (Config.Progress.bonusPoints[d.level] or 0)
+        d.points = d.points + K9Config.Progress.pointsPerLevel + (K9Config.Progress.bonusPoints[d.level] or 0)
         ups = ups + 1
     end
     if d.level >= maxL then d.xp = 0 end
@@ -192,21 +192,21 @@ function K9S.Public(d)
     end
     local ex = {}
     local t = now()
-    for _, e in ipairs(Config.Training.exercises) do
+    for _, e in ipairs(K9Config.Training.exercises) do
         if e.sides[d.side] then
             local last = d.stats.ex[e.id]
-            local wait = last and math.max(0, (last.t + Config.Training.cooldownMinutes * 60) - t) or 0
+            local wait = last and math.max(0, (last.t + K9Config.Training.cooldownMinutes * 60) - t) or 0
             local rep = (last and t - last.t < 3600) and (last.n or 1) or 0
             ex[#ex + 1] = { id = e.id, label = e.label, skill = e.skill, desc = e.desc, seconds = e.seconds,
-                xp = math.floor(e.xp * (Config.Training.repeatPenalty ^ rep)), wait = wait }
+                xp = math.floor(e.xp * (K9Config.Training.repeatPenalty ^ rep)), wait = wait }
         end
     end
     local hist = MySQL.query.await('SELECT `kind`, `label`, `xp`, UNIX_TIMESTAMP(`created_at`) AS `ts` FROM `elyzea_k9_history` WHERE `dog_id` = ? ORDER BY `id` DESC LIMIT 20', { d.id }) or {}
     return { id = d.id, side = d.side, name = d.name, breed = d.breed, specialty = d.specialty, level = d.level, xp = d.xp,
-        xpNext = K9.XpFor(d.level), maxLevel = Config.Progress.maxLevel, points = d.points, skills = skills, health = d.health,
+        xpNext = K9.XpFor(d.level), maxLevel = K9Config.Progress.maxLevel, points = d.points, skills = skills, health = d.health,
         injured = d.injured_until > t and (d.injured_until - t) or 0, active = Active[d.id] ~= nil, exercises = ex, history = hist,
         missions = d.stats.missions, trainXp = d.stats.trainXp or 0, missionXp = d.stats.missionXp or 0,
-        trainCap = Config.Training.dailyCap, missionCap = Config.MissionXp.dailyCap, effects = K9.Effects(d) }
+        trainCap = K9Config.Training.dailyCap, missionCap = K9Config.MissionXp.dailyCap, effects = K9.Effects(d) }
 end
 
 -- ---------------------------------------------------------------------
@@ -221,16 +221,19 @@ Ely.callback.register('elyzea_k9:open', function(src)
         if ok then
             local d = K9S.Load(cid, side)
             local dutyOk, dutyErr = Access(src, side, true)
-            out.sides[#out.sides + 1] = { side = side, info = info, duty = dutyOk, dutyError = not dutyOk and dutyErr or nil, dog = K9S.Public(d) }
+            local entry = { side = side, info = info, duty = dutyOk, dutyError = not dutyOk and dutyErr or nil, dog = K9S.Public(d) }
+            -- Police sans chien : adoption seulement au centre cynophile, formation K-9 validée
+            if side == 'police' and not d and K9S.PoliceAdopt then entry.adopt = K9S.PoliceAdopt(src) end
+            out.sides[#out.sides + 1] = entry
         end
     end
     if #out.sides == 0 then return { ok = false, error = 'Tu n\'as accès à aucun chien (unité cynophile de la police ou groupe autorisé).' } end
     local breeds = {}
-    for _, b in ipairs(Config.Breeds) do
+    for _, b in ipairs(K9Config.Breeds) do
         breeds[#breeds + 1] = { id = b.id, label = b.label, model = b.model, addon = b.addon == true, desc = b.desc, traits = b.traits, sides = b.sides }
     end
-    out.breeds, out.specialties, out.skills, out.orders = breeds, Config.Specialties, Config.Skills, K9.Orders
-    out.gangStart = Config.GangStart
+    out.breeds, out.specialties, out.skills, out.orders = breeds, K9Config.Specialties, K9Config.Skills, K9.Orders
+    out.gangStart = K9Config.GangStart
     return out
 end)
 
@@ -251,6 +254,10 @@ Ely.callback.register('elyzea_k9:create', function(src, side, breedId, specialty
     name = ValidName(name)
     if not name then return false, 'Nom : 2 à 18 caractères.' end
     local skills
+    if side == 'police' and K9S.PoliceAdopt then
+        local a = K9S.PoliceAdopt(src)
+        if not a.ok then return false, a.reason end
+    end
     if side == 'police' then
         local s = K9.Specialty(specialty)
         if not s then return false, 'Choisis une spécialité.' end
@@ -259,7 +266,7 @@ Ely.callback.register('elyzea_k9:create', function(src, side, breedId, specialty
     else
         specialty = nil
         skills = {}
-        for k, v in pairs(Config.GangStart) do skills[k] = v end
+        for k, v in pairs(K9Config.GangStart) do skills[k] = v end
     end
     local id = MySQL.insert.await([[INSERT INTO `elyzea_k9_dogs` (`owner`, `side`, `group_name`, `name`, `breed`, `specialty`, `skills`, `stats`)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?)]], { cid, side, info.group, name, b.id, specialty, json.encode(skills), json.encode({ trained = {}, missions = {}, ex = {} }) })
@@ -341,7 +348,7 @@ Ely.callback.register('elyzea_k9:requestSpawn', function(src, side)
     local b = K9.Breed(d.breed)
     local token = ('%d-%d-%d'):format(src, d.id, math.random(100000, 999999))
     Tokens[src] = { token = token, dog = d.id, t = GetGameTimer(), model = b and b.model or 'a_c_shepherd' }
-    return true, { token = token, model = Tokens[src].model, dog = K9S.Public(d), effects = K9.Effects(d), healthFloor = Config.Attack.healthFloor }
+    return true, { token = token, model = Tokens[src].model, dog = K9S.Public(d), effects = K9.Effects(d), healthFloor = K9Config.Attack.healthFloor }
 end)
 
 RegisterNetEvent('elyzea_k9:server:spawned', function(token, netId)
@@ -378,9 +385,9 @@ RegisterNetEvent('elyzea_k9:server:health', function(side, pct, dead)
     d.health = math.max(0, math.min(100, int(pct, d.health)))
     if dead then
         d.health = 100
-        d.injured_until = now() + Config.Health.injuredMinutes * 60
+        d.injured_until = now() + K9Config.Health.injuredMinutes * 60
         K9S.History(d, 'info', 'Blessé en intervention', 0)
-        Notify(src, ('%s est blessé : il est ramené au chenil (%d min de soins).'):format(d.name, Config.Health.injuredMinutes), 'error')
+        Notify(src, ('%s est blessé : il est ramené au chenil (%d min de soins).'):format(d.name, K9Config.Health.injuredMinutes), 'error')
         K9S.Despawn(d.id)
     end
 end)
@@ -419,7 +426,7 @@ function K9S.ActiveDog(src, side)
     local ent = NetworkGetEntityFromNetworkId(a.netId or 0)
     if not ent or ent == 0 or not DoesEntityExist(ent) then K9S.Despawn(d.id) return nil, 'Ton chien a disparu.' end
     local owner = K9S.Coords(src)
-    if Dist(GetEntityCoords(ent), owner) > Config.Orders.dogLeash then return nil, ('%s est trop loin de toi.'):format(d.name) end
+    if Dist(GetEntityCoords(ent), owner) > K9Config.Orders.dogLeash then return nil, ('%s est trop loin de toi.'):format(d.name) end
     return d, a, ent
 end
 

@@ -223,3 +223,133 @@ tr.click:hover td { background: rgba(255,255,255,.03); }
 .badge3d { width: 260px; height: 300px; display: flex; align-items: center; justify-content: center; filter: drop-shadow(0 20px 30px #000a); }
 .void { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; transform: rotate(-18deg); font-size: 44px; font-weight: 900; color: rgba(224,86,86,.85); letter-spacing: .2em; border: 6px solid rgba(224,86,86,.6); margin: 70px 40px; border-radius: 10px; }
 .cardwrap { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+
+/* =====================================================================
+   LSPD-OS · le poste comme un vrai PC : démarrage, verrouillage, bureau,
+   fenêtres, barre des tâches, menu Démarrer
+   ===================================================================== */
+#os.suspended { visibility: hidden; }
+.monitor { position: relative; padding: 14px 14px 26px; background: linear-gradient(165deg, #2a303b 0%, #161a21 60%, #101318 100%); }
+.monitor::after { content: 'LSPD'; position: absolute; bottom: 6px; left: 50%; transform: translateX(-50%); font-family: var(--serif); font-size: 9px; letter-spacing: .4em; color: rgba(236,232,223,.35); }
+.monitor::before { content: ''; position: absolute; bottom: 10px; right: 22px; width: 6px; height: 6px; border-radius: 50%; background: #3fbf7f; box-shadow: 0 0 8px #3fbf7f; }
+#screen { box-shadow: inset 0 0 0 1px rgba(0,0,0,.6), inset 0 0 40px rgba(0,0,0,.35); }
+
+/* ---------- Démarrage ---------- */
+.boot { position: absolute; inset: 0; background: #000; cursor: pointer; }
+.bios { padding: 26px 30px; font-family: var(--mono); font-size: 13px; color: #b9c4d6; line-height: 1.7; }
+.bios div { animation: fadeIn .12s ease-out; }
+.splash { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; background: radial-gradient(600px 400px at 50% 45%, #0f2040, #000 70%); animation: fadeIn .3s; }
+.splash .seal { width: 110px; height: 110px; filter: drop-shadow(0 0 24px rgba(201,162,39,.35)); }
+.splash-t { font-family: var(--serif); font-size: 30px; letter-spacing: .25em; }
+.splash-t span { color: var(--gold-hi); margin-left: 6px; }
+.splash .bar { width: 240px; height: 4px; border-radius: 4px; background: rgba(255,255,255,.08); overflow: hidden; }
+.splash .bar i { display: block; height: 100%; width: 40%; background: linear-gradient(90deg, transparent, var(--gold-hi), transparent); animation: load 0.9s linear infinite; }
+@keyframes load { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+/* ---------- Fond d'écran (verrouillage et bureau) ---------- */
+.wall { position: absolute; inset: 0; z-index: 0;
+  background: radial-gradient(900px 520px at 72% 28%, rgba(59,111,216,.28), transparent 60%), radial-gradient(700px 500px at 15% 85%, rgba(201,162,39,.10), transparent 60%),
+    linear-gradient(160deg, #0b1a33 0%, #081226 45%, #050a16 100%); }
+.wall::before { content: ''; position: absolute; right: 6%; top: 50%; transform: translateY(-50%); width: 46%; aspect-ratio: 1; opacity: .07;
+  background: center / contain no-repeat url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><polygon points='50,3 59,30 88,22 70,46 94,62 64,64 66,94 50,74 34,94 36,64 6,62 30,46 12,22 41,30' fill='%23e2c35a'/></svg>"); }
+.wall::after { content: 'LOS SANTOS POLICE DEPARTMENT'; position: absolute; right: 6%; bottom: 70px; font-family: var(--serif); letter-spacing: .3em; font-size: 12px; color: rgba(236,232,223,.18); }
+
+/* ---------- Écran de verrouillage ---------- */
+.lockscreen { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.lockscreen > .ls-card { position: relative; z-index: 1; }
+.lockscreen > .ls-clock, .lockscreen > .ls-foot { z-index: 1; }
+.ls-clock { position: absolute; top: 7%; left: 0; right: 0; text-align: center; display: flex; flex-direction: column; gap: 2px; }
+.ls-clock b { font-size: 76px; font-weight: 300; letter-spacing: .02em; text-shadow: 0 6px 30px rgba(0,0,0,.5); }
+.ls-clock span { font-size: 16px; color: var(--mute); text-transform: capitalize; }
+.ls-card { margin-top: 140px; width: 340px; display: flex; flex-direction: column; align-items: stretch; gap: 10px; padding: 24px; border-radius: 16px;
+  background: rgba(10, 18, 34, .55); backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,.08); box-shadow: 0 20px 60px rgba(0,0,0,.45); }
+.ls-card .avatar { width: 84px; height: 84px; margin: -66px auto 4px; border-radius: 50%; display: grid; place-items: center; background: #0c1730; border: 2px solid var(--gold); box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+.ls-card .avatar .seal { width: 64px; height: 64px; }
+.ls-card h1 { margin: 0; text-align: center; font-size: 19px; font-weight: 600; }
+.ls-card .sub { text-align: center; color: var(--gold-hi); font-size: 10px; letter-spacing: .25em; text-transform: uppercase; }
+.ls-card .who { text-align: center; color: var(--mute); font-size: 12px; margin-bottom: 4px; }
+.ls-card input { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); }
+.ls-foot { position: absolute !important; bottom: 14px; left: 18px; right: 18px; display: flex; align-items: center; justify-content: space-between; color: var(--mute-2); font-size: 11px; letter-spacing: .05em; }
+.power { width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(255,255,255,.15); background: rgba(255,255,255,.05); color: var(--paper); font-size: 16px; cursor: pointer; }
+.power:hover { background: rgba(224,86,86,.25); border-color: var(--bad); }
+
+/* ---------- Bureau ---------- */
+.desktop { position: absolute; inset: 0; overflow: hidden; }
+.icons { position: absolute; z-index: 1; top: 14px; left: 14px; bottom: 60px; display: grid; grid-auto-flow: column; grid-template-rows: repeat(auto-fill, 98px); grid-auto-columns: 92px; gap: 6px 10px; align-content: start; }
+.dicon { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 4px; border-radius: 8px; border: 1px solid transparent; background: transparent; cursor: pointer; color: var(--paper); }
+.dicon .di { width: 50px; height: 50px; border-radius: 12px; display: grid; place-items: center; font-size: 26px; background: linear-gradient(160deg, rgba(255,255,255,.14), rgba(255,255,255,.03));
+  border: 1px solid rgba(255,255,255,.12); box-shadow: 0 6px 16px rgba(0,0,0,.35); }
+.dicon .dl { font-size: 11.5px; text-align: center; line-height: 1.2; text-shadow: 0 1px 3px #000; }
+.dicon:hover { background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.08); }
+.dicon.sel { background: rgba(59,111,216,.28); border-color: rgba(120,160,255,.45); }
+
+/* ---------- Fenêtre ---------- */
+.win { position: absolute; z-index: 5; left: 50%; top: 46%; transform: translate(-50%, -50%); width: min(1180px, 86%); height: min(700px, 82%);
+  display: flex; flex-direction: column; border-radius: 10px; overflow: hidden; background: rgba(12, 20, 36, .97);
+  border: 1px solid rgba(255,255,255,.12); box-shadow: 0 30px 80px rgba(0,0,0,.6); animation: winIn .16s ease-out; }
+.win.max { left: 0 !important; top: 0 !important; transform: none !important; width: 100%; height: calc(100% - 48px); border-radius: 0; }
+.win.dragging { opacity: .93; transition: none; }
+@keyframes winIn { from { opacity: 0; transform: translate(-50%, -47%) scale(.98); } }
+.win-bar { flex: none; height: 38px; display: flex; align-items: center; gap: 10px; padding-left: 12px; background: linear-gradient(180deg, #1a2740, #121c30); border-bottom: 1px solid var(--line); cursor: default; }
+.win-bar .win-ico { font-size: 16px; }
+.win-bar b { font-weight: 600; font-size: 13px; }
+.win-bar .sp { flex: 1; }
+.win-bar button { width: 46px; height: 38px; border: 0; background: transparent; color: var(--paper); cursor: pointer; font-size: 13px; }
+.win-bar button:hover { background: rgba(255,255,255,.08); }
+.win-bar button.x:hover { background: #c42b1c; }
+.win #main { flex: 1; overflow-y: auto; padding: 18px 22px; background: transparent; }
+
+/* ---------- Barre des tâches ---------- */
+.taskbar { position: absolute; z-index: 10; left: 0; right: 0; bottom: 0; height: 48px; display: flex; align-items: center; gap: 8px; padding: 0 8px;
+  background: rgba(8, 13, 24, .88); backdrop-filter: blur(16px); border-top: 1px solid rgba(255,255,255,.08); }
+.taskbar .sp { flex: 1; }
+.start { width: 44px; height: 38px; border-radius: 8px; border: 0; background: transparent; cursor: pointer; display: grid; place-items: center; }
+.start svg { width: 28px; height: 28px; }
+.start:hover { background: rgba(255,255,255,.08); }
+.tasks { display: flex; gap: 6px; }
+.task { height: 38px; display: flex; align-items: center; gap: 8px; padding: 0 14px; border-radius: 8px; border: 0; background: rgba(255,255,255,.05); color: var(--paper); cursor: pointer; font-size: 12px;
+  border-bottom: 2px solid transparent; }
+.task.on { background: rgba(255,255,255,.1); border-bottom-color: var(--gold); }
+.tray { display: flex; align-items: center; gap: 12px; padding-right: 6px; font-size: 12px; color: var(--mute); }
+.tray .bell { position: relative; border: 0; background: transparent; color: var(--paper); font-size: 15px; cursor: pointer; width: 34px; height: 34px; border-radius: 8px; }
+.tray .bell:hover { background: rgba(255,255,255,.08); }
+.tray .bell .badge { position: absolute; top: 2px; right: 0; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--bad); color: #fff; font-size: 10px; line-height: 16px; }
+.tray .clock { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.15; color: var(--paper); font-family: var(--font); }
+.tray .clock small { color: var(--mute); font-size: 10.5px; }
+
+/* ---------- Menu Démarrer ---------- */
+.start-menu { position: absolute; z-index: 20; left: 8px; bottom: 56px; width: 380px; max-height: calc(100% - 80px); display: flex; flex-direction: column;
+  border-radius: 12px; background: rgba(13, 21, 38, .96); backdrop-filter: blur(18px); border: 1px solid rgba(255,255,255,.1); box-shadow: 0 24px 60px rgba(0,0,0,.55); animation: smIn .14s ease-out; }
+@keyframes smIn { from { opacity: 0; transform: translateY(10px); } }
+.sm-user { display: flex; gap: 12px; align-items: center; padding: 16px; border-bottom: 1px solid var(--line); }
+.sm-user .avatar { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: #0c1730; border: 1px solid var(--gold); flex: none; }
+.sm-user .avatar .seal { width: 34px; height: 34px; }
+.sm-user b { display: block; font-size: 14px; }
+.sm-user small { display: block; color: var(--mute); font-size: 11px; margin-top: 2px; }
+.sm-user small.gold { color: var(--gold-hi); }
+.sm-q { margin: 12px 14px 6px; }
+.sm-list { overflow-y: auto; padding: 4px 8px 10px; flex: 1; }
+.sm-g { color: var(--mute-2); font-size: 10px; text-transform: uppercase; letter-spacing: .18em; margin: 10px 8px 4px; }
+.sm-app { width: 100%; display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 8px; border: 0; background: transparent; color: var(--paper); cursor: pointer; text-align: left; }
+.sm-app:hover { background: rgba(255,255,255,.07); }
+.sm-app .di { width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; font-size: 17px; background: rgba(255,255,255,.07); flex: none; }
+.sm-app small { display: block; color: var(--mute); font-size: 10.5px; }
+.sm-foot { display: flex; gap: 6px; padding: 10px; border-top: 1px solid var(--line); }
+.sm-foot button { flex: 1; padding: 8px; border-radius: 8px; border: 1px solid var(--line); background: rgba(255,255,255,.04); color: var(--paper); cursor: pointer; font-size: 11.5px; }
+.sm-foot button:hover { border-color: var(--gold); }
+
+/* ---------- Dossier « Mes sections » et grades de section ---------- */
+.folder { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+.ftile { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; padding: 14px; border-radius: 10px; cursor: pointer; text-align: left; color: var(--paper);
+  background: rgba(29, 34, 43, .78); border: 1px solid var(--line); border-left: 4px solid var(--c); }
+.ftile:hover { border-color: var(--c); }
+.ftile .fi { font-size: 26px; }
+.ftile b { font-size: 15px; }
+.ftile .fl { color: var(--mute); font-size: 12px; }
+.ftile .fg { color: var(--gold-hi); font-size: 11px; margin-top: 4px; }
+.sg-ladder { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0 12px; }
+.sg-ladder i { color: var(--mute-2); font-style: normal; }
+.sg-step { display: inline-flex; flex-direction: column; padding: 5px 10px; border-radius: 6px; background: var(--anth-2); border: 1px solid var(--line); font-size: 12px; }
+.sg-step small { color: var(--mute); font-size: 10px; }
+.sg-step.head { border-color: var(--gold); }

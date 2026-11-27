@@ -27,12 +27,18 @@ const check = (c, l) => { console.log(`  ${c ? 'ok  ' : 'ÉCHEC'} ${l}`); if (!c
   check(!(await active()) && (await pe()) === 'none', 'au repos : le cadre ne prend ni la souris ni le clavier (interface police utilisable)');
   // message du client Lua (enveloppé par LspdNUI)
   await p.evaluate(() => window.postMessage({ __lspd: { action: 'os', show: true, computer: 'Accueil Mission Row' } }, '*'));
-  await p.waitForTimeout(600);
+  await p.waitForTimeout(300);
   const f = p.frames().find((x) => x.url().includes('/lspd/index.html'));
   check(f && await f.isVisible('#os'), 'message transmis : l\'ordinateur LSPD s\'affiche');
-  check((await f.textContent('#screen')).includes('Accueil Mission Row'), 'poste affiché');
+  await f.waitForSelector('#lg', { timeout: 4000 });
+  check((await f.textContent('#screen')).includes('Accueil Mission Row'), 'poste affiché (après le démarrage du PC)');
   check(await active() && (await pe()) === 'auto', 'écran LSPD ouvert : le cadre prend la souris');
   await p.screenshot({ path: path.join(out, 'bridge_ordinateur.png') });
+  // MDT ouvert depuis le bureau : l'ordinateur passe en veille et rend la souris à la page de la police
+  await p.evaluate(() => window.postMessage({ __lspd: { action: 'suspend', on: true } }, '*')); await p.waitForTimeout(200);
+  check(!(await active()) && !(await f.isVisible('#lg')), 'veille (MDT ouvert) : le PC s\'efface et rend la souris');
+  await p.evaluate(() => window.postMessage({ __lspd: { action: 'suspend', on: false } }, '*')); await p.waitForTimeout(200);
+  check(await active() && await f.isVisible('#lg'), 'MDT fermé : le PC revient tel quel');
   await f.fill('#lg', 'LSPD-0472'); await f.fill('#pw', '1234'); await f.click('#go'); await p.waitForTimeout(500);
   const login = calls.find((c) => c.name === 'lspd_req');
   check(login && login.body.action === 'login' && login.body.data.login === 'LSPD-0472', 'requête envoyée au jeu sous le nom « lspd_req » (pas de conflit avec « req » de la police)');

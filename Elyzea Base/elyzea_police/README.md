@@ -11,6 +11,11 @@ Dépendance unique : `elyzea_core`. Aucune autre ressource n'est nécessaire.
 
 Tables : `police_wanted`, `police_grades`, `police_employees`, `police_admin_log`, `police_reports`, `police_report_history`, `police_fines`, `police_alerts`.
 
+## Unité cynophile K9 (incluse)
+Les chiens de la police et des gangs font partie de cette ressource (dossier `k9/`, interface `html/k9/`, réglages `k9/config.lua`).
+Les agents choisissent leur chien au **centre cynophile** (PNJ posé par le staff avec `/k9_pnj`) une fois leur formation K-9 validée.
+Mode d'emploi : [`k9/README.md`](k9/README.md). Si tu avais l'ancienne ressource `elyzea_k9`, supprime son dossier et sa ligne `ensure`.
+
 ## Système informatique LSPD (inclus)
 Le système informatique du LSPD fait partie de cette ressource (dossier `lspd/`, interface `html/lspd/`) : ordinateurs (**E** devant un poste),
 comptes personnels, sections, dossiers Confidentiel / Secret / Top Secret, personnel, preuves, GMU, carnet de PV, éthylotest, insigne et carte,

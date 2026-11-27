@@ -148,7 +148,7 @@ end
 -- ---------------- Chargement des vrais fichiers (elyzea_police/lspd/) ----------------
 for _, f in ipairs({ 'config.lua', 'shared/sha256.lua', 'shared/rules.lua', 'data/gmu_seed.lua', 'server/main.lua', 'server/computers.lua', 'server/accounts.lua',
     'server/personnel.lua', 'server/dossiers.lua', 'server/citizens.lua', 'server/evidence.lua', 'server/gmu.lua', 'server/sections.lua', 'server/reports.lua',
-    'server/field.lua', 'server/dispatch.lua', 'server/admin.lua', 'server/api.lua' }) do
+    'server/field.lua', 'server/dispatch.lua', 'server/admin.lua', 'server/section_grades.lua', 'server/api.lua' }) do
     local chunk, err = load(py_read(f), '@' .. f)
     if not chunk then error(err) end
     chunk()
@@ -368,6 +368,28 @@ if PHASE == 1 then
     check(req(1, 'home').error ~= nil, 'départ : session fermée')
     check(py_scalar('SELECT COUNT(*) FROM lspd_badges WHERE citizenid = ? AND status = ?', { 'R1', 'valide' }) == 0, 'départ : badges révoqués')
 
+    -- Grades de section (attribuables, plusieurs sections par agent)
+    local function gid(sec, name) local r = py_single('SELECT id FROM lspd_section_grades WHERE section = ? AND name = ?', { sec, name }) return r and r.id end
+    check(py_scalar('SELECT COUNT(*) FROM lspd_section_grades WHERE section = ?', { 'CID' }) == 4 and gid('CID', 'Chef du CID') ~= nil, 'grades de section créés au démarrage (CID : 4 grades)')
+    check(Rules.SectionLevel(L.Ctx('N1'), 'CID') == 0, 'recrue de la PD : pas d\'accès au CID')
+    check(admin(9, 'secAssign', { cid = 'N1', section = 'CID', gradeId = gid('CID', 'Inspecteur') }).error ~= nil, 'non-staff : attribution refusée (admin)')
+    check(admin(10, 'secAssign', { cid = 'N1', section = 'CID', gradeId = gid('CID', 'Inspecteur') }).ok, 'staff : Nina reçoit « Inspecteur » au CID')
+    check(Rules.SectionLevel(L.Ctx('N1'), 'CID') == 3 and L.PublicCtx(L.Ctx('N1')).sections.CID == 3, 'grade de section : le CID apparaît sur son ordinateur (création)')
+    check(Rules.SectionLevel(L.Ctx('N1'), 'PD') >= 1, 'et elle garde sa section principale (PD)')
+    check(py_scalar('SELECT COUNT(*) FROM lspd_notifications WHERE citizenid = ? AND kind = ?', { 'N1', 'section' }) >= 1, 'agent prévenu (notification de l\'ordinateur)')
+    admin(10, 'secAssign', { cid = 'O1', section = 'CID', gradeId = gid('CID', 'Chef du CID') })
+    local o1 = L.Ctx('O1')
+    check(Rules.IsHead(o1, 'CID'), 'Omar « Chef du CID » : responsable de la section')
+    local secA = L.A.secAssign.fn
+    check(secA(nil, { cid = 'S1', section = 'CID', gradeId = gid('CID', 'Inspecteur stagiaire') }, o1).ok, 'le responsable attribue un grade inférieur au sien')
+    check(secA(nil, { cid = 'S1', section = 'CID', gradeId = gid('CID', 'Chef du CID') }, o1).error ~= nil, 'grade égal au sien : refusé')
+    check(secA(nil, { cid = 'O1', section = 'CID' }, o1).error ~= nil, 'sur lui-même : refusé')
+    check(secA(nil, { cid = 'N1', section = 'CID' }, L.Ctx('S1')).error ~= nil, 'simple membre : ne peut pas attribuer')
+    check(secA(nil, { cid = 'N1', section = 'GMU', gradeId = gid('GMU', 'Analyste') }, o1).error ~= nil, 'responsable du CID : rien dans une autre section')
+    check(secA(nil, { cid = 'N1', section = 'CID' }, o1).ok and Rules.SectionLevel(L.Ctx('N1'), 'CID') == 0, 'retrait du grade : le CID disparaît de son ordinateur')
+    check(admin(10, 'secGradeSave', { section = 'SWAT', name = 'Tireur d\'élite', rank = 4, access = 3 }).ok and gid('SWAT', 'Tireur d\'élite') ~= nil, 'staff : nouveau grade de section')
+    check(admin(10, 'secGradeDelete', { id = gid('CID', 'Chef du CID') }).error ~= nil, 'grade porté par un agent : suppression refusée')
+
     -- Sauvegarde / restauration de configuration
     check(admin(10, 'snapshot', { label = 'Test' }).ok, 'sauvegarde de configuration')
     admin(10, 'setting', { key = 'alcohol', value = { legal = 0.2, offence = 0.4 } })
@@ -380,6 +402,7 @@ else
     local s = L.Setting('test_state')
     check(GlobalState.lspdComputers and #GlobalState.lspdComputers == 3, 'ordinateurs conservés après redémarrage')
     check(L.Agent('L1').section == 'CID' and L.Agent('L2').section == 'GMU', 'affectations conservées')
+    check(Rules.IsHead(L.Ctx('O1'), 'CID') and Rules.SectionLevel(L.Ctx('S1'), 'CID') == 2, 'grades de section conservés après redémarrage')
     CODES.L1, CODES.L2, CODES.K1 = 'CodeL1', 'CodeL2', 'CodeK1'
     check(connect(4, 'L1').ok, 'connexion avec le code choisi avant le redémarrage')
     connect(5, 'L2')

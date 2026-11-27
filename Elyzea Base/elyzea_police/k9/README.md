@@ -1,30 +1,41 @@
-# elyzea_k9 — chiens de la police et des gangs
+# K9 — chiens de la police et des gangs (dans `elyzea_police`)
 
 Unité cynophile pour la **police** (détection de stupéfiants, attaque et intervention, recherche et pistage) et chiens
 pour les **groupes illégaux** (attaque, défense, intimidation) : races aux modèles réellement différents, dressage et
 progression sauvegardés, ordres avec **ciblage à la molette**, exercices d'entraînement **en jeu**.
 
-> **État : non testé en jeu.** Vérifié hors jeu : 69 contrôles serveur sur une vraie base MariaDB (`tests/run_k9_sim.py`,
-> redémarrage compris), 29 contrôles de l’interface (`tests/ui_k9.cjs`) et un essai de tous les chemins du client avec
-> des natives simulées (`tests/client_smoke.py`). Le comportement des chiens (navigation, animations, sons) doit être vérifié
+> **État : non testé en jeu.** Vérifié hors jeu : 80 contrôles serveur sur une vraie base MariaDB (`k9/tests/run_k9_sim.py`,
+> redémarrage compris), 29 contrôles de l’interface (`k9/tests/ui_k9.cjs`) et un essai de tous les chemins du client avec
+> des natives simulées (`k9/tests/client_smoke.py`). Le comportement des chiens (navigation, animations, sons) doit être vérifié
 > en jeu : voir « Tests à faire en jeu ».
 
 ---
 
 ## 1. Installation
 
-1. Copie le dossier `elyzea_k9` dans tes `resources`.
+Le K9 fait **partie de la ressource `elyzea_police`** (même métier) : code dans `elyzea_police/k9/`, interface dans
+`elyzea_police/html/k9/` (chargée dans un cadre de la page de la police par `html/frames_bridge.js`), réglages dans
+`k9/config.lua` (`K9Config`). Il démarre avec `ensure elyzea_police` : **aucune ligne à ajouter**.
+
+1. **Si tu avais l'ancienne ressource séparée `elyzea_k9`, supprime son dossier et sa ligne `ensure elyzea_k9`** (sinon le K9 tournerait deux fois). Les chiens (tables `elyzea_k9_*`) sont gardés.
 2. Remplace les fichiers modifiés des ressources existantes (section 7).
-3. `server.cfg` (déjà ajouté) : `ensure elyzea_k9` **après** `elyzea_core`, `elyzea_inventory`, `elyzea_police`, `elyzea_illegal`, `elyzea_cachettes`.
-4. Démarre : les tables `elyzea_k9_dogs` et `elyzea_k9_history` sont créées toutes seules (ou à la main : `sql/install.sql`).
+3. Démarre : les tables `elyzea_k9_dogs`, `elyzea_k9_history` et `elyzea_k9_trainers` sont créées toutes seules (ou à la main : `sql/install.sql`).
+4. **Centre cynophile** : en jeu, à l'endroit voulu, le staff tape `/k9_pnj [nom]` (permission « lspd_admin ») : un PNJ policier apparaît. `/k9_pnj_retirer` retire le plus proche.
 5. Permissions :
    - **Police** : nouvelle permission « Unité cynophile (K9) » (`k9`) dans la tablette › Direction › Grades. Donnée par défaut
      du grade Brigadier au Commandant (le Commissaire a tout). Sur un serveur existant, elle est ajoutée automatiquement aux grades correspondants au démarrage.
    - **Groupes illégaux** : nouvelle permission « Avoir un chien du groupe (K9) » (catégorie Chiens) dans la tablette du groupe (F5) › Grades.
      Le chef (OG / Parrain / Patron) l'a toujours ; les nouveaux groupes la donnent à partir de Lieutenant / Capo / Capitaine.
 
-Dépendances : `elyzea_core`, `elyzea_inventory` (obligatoires) ; `elyzea_police` (chiens de police, menu ALT),
-`elyzea_illegal` (chiens de gang), `elyzea_cachettes` (détection des cachettes, facultatif). OneSync.
+Dépendances : `elyzea_core`, `elyzea_inventory` (obligatoires) ; `elyzea_illegal` (chiens de gang), `elyzea_cachettes` (détection des cachettes, facultatif). OneSync.
+
+### Centre cynophile (police)
+- Un agent ne choisit son chien **qu'auprès du PNJ policier** d'un centre cynophile (touche **E**), et seulement si sa formation
+  **« Maître-chien (K-9) »** est **validée et pas expirée** (ordinateur LSPD › Formations, saisie par un formateur).
+- Dans le menu (O), tant que ce n'est pas le cas, l'adoption est bloquée avec ce qui manque (formation, centre cynophile).
+- Le serveur revérifie formation et distance au moment de l'adoption. Les chiens des gangs ne sont pas concernés.
+- Réglages : `K9Config.Trainer` (formation exigée, modèle du PNJ, scénario, distance).
+- Ordinateur LSPD › **Unité cynophile** : chiens de la police (maître-chien, niveau, état), maîtres-chiens formés, centres (GPS).
 
 ## 2. Pour les joueurs
 
@@ -123,13 +134,13 @@ Un chien de police n'attaque pas un agent en service (`Config.Police.protectOnDu
 | elyzea_police | `shared/perms.lua` | permission `k9` |
 | elyzea_police | `config.lua` | `k9` dans les grades Brigadier → Commandant (nouvelle installation) |
 | elyzea_police | `server/main.lua` | `k9` dans `NEW_PERMS` (ajout automatique sur un serveur existant) |
-| elyzea_police | `client/alt.lua` | fournisseur ALT `elyzea_k9` (`k9:`) |
+| elyzea_police | `client/alt.lua` | fournisseur ALT du K9 (`k9:`, appel direct `K9Alt`) |
 | elyzea_police | `html/app.js` | icônes des options ALT du chien |
 | elyzea_illegal | `shared/constants.lua` | permission de grade `k9` |
 | elyzea_illegal | `config.lua` | `k9` dans les modèles de grades (nouveaux groupes) |
 | elyzea_inventory | `server/main.lua` | export `GetDropsInRadius` (lecture seule) |
 | elyzea_cachettes | `server/main.lua` | export `GetVehicleHiddenItems` (lecture seule) |
-| Serveur cfg | `server.cfg` | `ensure elyzea_k9` |
+| Serveur cfg | `server.cfg` | plus de ligne `ensure elyzea_k9` (le K9 démarre avec la police) |
 
 ## 8. Limites de GTA V / FiveM (et ce qui a été fait)
 

@@ -57,9 +57,8 @@ MODS.account = async (arg) => {
   $('#sv').onclick = async () => {
     if ($('#n1').value !== $('#n2').value) return toast('Les deux codes sont différents.', 'err');
     const x = await api('changeCode', { old: $('#o').value, new: $('#n1').value });
-    if (ok(x) && force) { OS.desktop(); OS.go('home'); }
+    if (ok(x) && force) { S.mustChange = false; OS.desktop(); OS.go('home'); }
   };
-  if (force) $$('#nav a').forEach((a) => (a.onclick = () => toast('Changez d\'abord votre code personnel.', 'err')));
 };
 
 MODS.audit = async () => {

@@ -49,7 +49,7 @@ function makeDog(name, side) {
   const p = await b.newPage({ viewport: { width: 1600, height: 900 } });
   const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   await p.route(/^https?:/, (r) => r.abort());
-  await p.goto('file://' + path.join(__dirname, '..', 'html', 'index.html'));
+  await p.goto('file://' + path.join(__dirname, '..', '..', 'html', 'k9', 'index.html'));
   await p.evaluate(() => {
     window.__calls = [];
     window.__k9mock = async (name, data) => {
@@ -68,6 +68,14 @@ function makeDog(name, side) {
   const wait = (ms = 250) => p.waitForTimeout(ms);
 
   console.log('— Création (police)');
+  // Police sans formation K-9 / hors du centre cynophile : pas d'adoption
+  const locked = JSON.parse(JSON.stringify(DATA));
+  for (const sd of locked.sides) if (sd.side === 'police') sd.adopt = { ok: false, trained: false, atTrainer: false, reason: 'Ta formation « Maître-chien (K-9) » doit être validée par un formateur.' };
+  await send('open', locked); await wait();
+  const lockTxt = await p.textContent('#body');
+  check(await p.$('.adopt-lock') !== null && lockTxt.includes('Formation K-9 requise') && lockTxt.includes('centre cynophile'), 'police non formée : adoption bloquée (formation, centre cynophile)');
+  await p.screenshot({ path: path.join(out, 'k9_00_centre_cynophile.png') });
+  await send('close'); await wait();
   await send('open', DATA); await wait();
   check(await p.isVisible('#menu.side'), 'pas de chien : panneau latéral (aperçu réel du modèle à gauche)');
   check((await p.textContent('#title')).includes('Unité cynophile') && await p.$$eval('#sides button', x => x.length) === 2, 'police + groupe : choix du côté');

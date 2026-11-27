@@ -2,7 +2,7 @@
    LSPD-OS · outils communs : requêtes, échappement, fenêtres, messages
    Toute donnée affichée passe par esc() : rien n'est injecté tel quel.
    ===================================================================== */
-// Page chargée dans un cadre de l'interface d'elyzea_police (html/lspd_bridge.js) : nom de la ressource lu dans la page parente
+// Page chargée dans un cadre de l'interface d'elyzea_police (html/frames_bridge.js) : nom de la ressource lu dans la page parente
 const RES = (() => {
   try { if (window.parent !== window && typeof window.parent.GetParentResourceName === 'function') return window.parent.GetParentResourceName(); } catch (e) { /* aperçu */ }
   return typeof GetParentResourceName === 'function' ? GetParentResourceName() : 'elyzea_police';
@@ -165,6 +165,7 @@ window.addEventListener('message', (e) => {
   if (d.action === 'hideAll') { $('#os').classList.add('hidden'); $('#overlay').classList.add('hidden'); UI.close(); return; }
   if (d.action === 'os') return d.show ? OS.show(d) : OS.hide();
   if (d.action === 'ended') return OS.ended(d.reason);
+  if (d.action === 'suspend') return OS.suspend(d.on);
   if (d.action === 'notif') { toast(`🔔 ${d.notif.body}`); S.notifs++; OS.badge(); return; }
   if (d.action === 'refresh') return OS.refresh();
   if (d.action === 'admin') return ADMIN.show();
@@ -188,7 +189,10 @@ function processShot(d) {
 
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || window.__mapDrawing) return;
+  if ($('#os').classList.contains('suspended')) return;
   if (!$('#modal').classList.contains('hidden')) return UI.close();
+  const sm = $('#startMenu');
+  if (sm && !sm.classList.contains('hidden')) return OS.startMenu(false);
   if (!$('#overlay').classList.contains('hidden')) return FIELD.hide();
   if (!$('#os').classList.contains('hidden')) return S.admin ? ADMIN.hide() : OS.close();
 });
@@ -198,10 +202,11 @@ document.addEventListener('keydown', (e) => {
   if (window.parent === window) return;
   let last = null;
   const check = () => {
-    const on = ['#os', '#overlay', '#modal'].some((s) => { const el = document.querySelector(s); return el && !el.classList.contains('hidden'); });
+    // Ordinateur en veille (MDT de la police ouvert par-dessus) : le cadre rend la souris
+    const on = ['#os', '#overlay', '#modal'].some((s) => { const el = document.querySelector(s); return el && !el.classList.contains('hidden') && !el.classList.contains('suspended'); });
     if (on === last) return;
     last = on;
-    try { window.parent.postMessage({ __lspdActive: on }, '*'); } catch (e) { /* aperçu */ }
+    try { window.parent.postMessage({ __frameActive: on }, '*'); } catch (e) { /* aperçu */ }
   };
   const mo = new MutationObserver(check);
   ['#os', '#overlay', '#modal'].forEach((s) => { const el = document.querySelector(s); if (el) mo.observe(el, { attributes: true, attributeFilter: ['class'] }); });

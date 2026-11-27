@@ -240,6 +240,15 @@ end }
 -- ---------------------------------------------------------------------
 -- Formations et certifications
 -- ---------------------------------------------------------------------
+-- Formation validée et non expirée (dernier résultat enregistré pour cette formation) : utilisée par le K9 (centre cynophile)
+function L.HasTraining(cid, key)
+    if not cid or not key then return false end
+    local r = MySQL.single.await('SELECT `result`, `expires_at` FROM `lspd_trainings` WHERE `citizenid` = ? AND `training` = ? ORDER BY `id` DESC LIMIT 1', { cid, key })
+    if not r or r.result ~= 'valide' then return false end
+    local exp = tonumber(r.expires_at) or 0
+    return exp == 0 or exp > os.time()
+end
+
 local function TrainingDef(key) for _, t in ipairs(L.Setting('trainings') or {}) do if t.key == key then return t end end end
 L.A.trainingAdd = { fn = function(_, d, ctx)
     if not (Rules.ToolLevel(ctx, 'training', L.SectionTools()) >= 2 or ctx.caps.staff_view) then return { error = 'Réservé aux formateurs (Sergent ou autorisation).' } end

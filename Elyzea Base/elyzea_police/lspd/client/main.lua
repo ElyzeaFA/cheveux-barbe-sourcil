@@ -105,6 +105,29 @@ RegisterNUICallback('lspd_admin', function(body, cb)
     cb(r or { error = 'Pas de réponse du serveur.' })
 end)
 RegisterNUICallback('lspd_close', function(_, cb) cb({}) CloseOS() LC.ui = nil end)
+
+-- Applications du bureau qui s'ouvrent hors de l'ordinateur : MDT (tablette de la police).
+-- L'ordinateur se met en veille pendant que le MDT est ouvert, puis revient tel quel.
+RegisterNUICallback('lspd_app', function(body, cb)
+    cb({})
+    if body.app ~= 'mdt' or not LC.open or LC.mdt then return end
+    if not (PoliceC and PoliceC.OpenTablet and PoliceC.IsOpen) then return LC.Notify('MDT indisponible.', 'error') end
+    if PoliceC.Can and not PoliceC.Can('tablet') then return LC.Notify('Votre grade ne donne pas accès au MDT.', 'error') end
+    LC.mdt = true
+    LspdNUI({ action = 'suspend', on = true })
+    Anim(false)
+    PoliceC.OpenTablet()
+    CreateThread(function()
+        Wait(400)
+        while LC.open and PoliceC.IsOpen('tablet') do Wait(200) end
+        LC.mdt = false
+        if LC.open then
+            LspdNUI({ action = 'suspend', on = false })
+            Focus(true)
+            Anim(true)
+        end
+    end)
+end)
 RegisterNUICallback('lspd_closeOverlay', function(_, cb) cb({}) if not LC.open and not LC.admin then Focus(false) end LC.ui = nil end)
 RegisterNUICallback('lspd_street', function(_, cb) cb({ street = Street() }) end)
 

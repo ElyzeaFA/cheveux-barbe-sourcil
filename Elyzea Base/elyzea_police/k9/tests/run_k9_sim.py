@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Test hors jeu d'elyzea_k9 : VRAIS fichiers serveur sur une VRAIE base MariaDB.
+"""Test hors jeu du K9 (elyzea_police/k9) : VRAIS fichiers serveur sur une VRAIE base MariaDB.
    Phase 1 : trois joueurs utilisent l'appli. Phase 2 : « redémarrage » (nouvel état Lua, même base).
    python3 tests/run_k9_sim.py <socket MariaDB> [base]"""
 import os, sys, decimal, datetime, json
@@ -9,7 +9,7 @@ from lupa.lua54 import lua_type
 
 here = os.path.dirname(os.path.abspath(__file__))
 root = os.path.dirname(here)
-base = os.path.dirname(root)
+base = os.path.dirname(os.path.dirname(root))   # dossier « Elyzea Base »
 sock = sys.argv[1] if len(sys.argv) > 1 else '/run/mysqld/mysqld.sock'
 dbname = sys.argv[2] if len(sys.argv) > 2 else 'k9_test'
 boot = pymysql.connect(unix_socket=sock, user='root', autocommit=True, charset='utf8mb4')

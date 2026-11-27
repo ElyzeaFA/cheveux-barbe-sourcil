@@ -21,8 +21,8 @@ Ely.callback.register('elyzea_k9:exStart', function(src, side, exId)
     if GetVehiclePedIsIn(ped, false) ~= 0 then return false, 'Descends du véhicule.' end
     local last = d.stats.ex[e.id]
     local t = os.time()
-    if last and t - last.t < Config.Training.cooldownMinutes * 60 then
-        return false, ('%s doit se reposer avant de refaire cet exercice (%d min).'):format(d.name, math.ceil((last.t + Config.Training.cooldownMinutes * 60 - t) / 60))
+    if last and t - last.t < K9Config.Training.cooldownMinutes * 60 then
+        return false, ('%s doit se reposer avant de refaire cet exercice (%d min).'):format(d.name, math.ceil((last.t + K9Config.Training.cooldownMinutes * 60 - t) / 60))
     end
     Running[src] = { side = side, ex = e.id, t = t, dog = d.id, gt = GetGameTimer() }
     K9S.Busy[src] = true
@@ -50,7 +50,7 @@ Ely.callback.register('elyzea_k9:exFinish', function(src, side, exId, score)
     local rep = (last and t - last.t < 3600) and (last.n or 1) or 0
     d.stats.ex[e.id] = { t = t, n = rep + 1 }
     d.stats.trained[e.skill] = (d.stats.trained[e.skill] or 0) + 1
-    local xp = math.floor(e.xp * score * (Config.Training.repeatPenalty ^ rep))
+    local xp = math.floor(e.xp * score * (K9Config.Training.repeatPenalty ^ rep))
     local got = K9S.AddXp(src, d, xp, 'train', ('Entraînement : %s (%d %%)'):format(e.label, math.floor(score * 100)))
     return true, { xp = got, score = score }
 end)

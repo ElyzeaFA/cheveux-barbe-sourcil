@@ -332,6 +332,7 @@ body.demo { background: radial-gradient(ellipse at 30% 40%, #2c1d3d, #120b1b 70%
   --accent-soft: rgba(155, 92, 255, .16);
 }
 
-/* Système informatique LSPD (cadre plein écran, transparent, inactif tant qu'aucun écran du LSPD n'est ouvert) */
-#lspdFrame { position: fixed; inset: 0; width: 100vw; height: 100vh; border: 0; background: transparent; z-index: 9000; pointer-events: none; }
-#lspdFrame.active { pointer-events: auto; }
+/* LSPD et K9 : cadres plein écran, transparents, inactifs tant qu'aucun de leurs écrans n'est ouvert */
+.subframe { position: fixed; inset: 0; width: 100vw; height: 100vh; border: 0; background: transparent; z-index: 9000; pointer-events: none; }
+#lspdFrame { z-index: 9001; }
+.subframe.active { pointer-events: auto; }

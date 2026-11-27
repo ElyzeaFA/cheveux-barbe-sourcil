@@ -69,8 +69,18 @@ local ALT_PROVIDERS = {
     { res = 'elyzea_clothing', prefix = 'clo:', target = true },   -- chapeau / lunettes tombés au sol : ramasser, casser les lunettes
     { res = 'elyzea_clothing', prefix = 'sac:' },                  -- sacs de shopping : ranger / reprendre dans le coffre, offrir à quelqu'un
     { res = 'elyzea_cachettes', prefix = 'cach:' },                -- cachettes de contrebande (tournevis) ; police : inspecter, démonter un emplacement
-    { res = 'elyzea_k9', prefix = 'k9:', target = true },           -- chiens K9 (police, gangs) : ordres rapides sur son chien, médaille des autres
+    { res = 'elyzea_police', direct = 'K9Alt', prefix = 'k9:', target = true },   -- chiens K9 (police, gangs ; dossier k9/) : ordres rapides sur son chien, médaille des autres
 }
+
+-- Appel d'un fournisseur : export d'une autre ressource, ou table de cette ressource (direct, ex. K9Alt)
+local function ProvCall(prov, fn, ...)
+    if prov.direct then
+        local t = _G[prov.direct]
+        if not t or not t[fn] then return nil end
+        return t[fn](...)
+    end
+    return exports[prov.res][fn](exports[prov.res], ...)
+end
 
 -- Cible propre à une ressource (ex. bijoutier, sac de butin) : renvoie le fournisseur et le titre
 -- Réponse mise en cache 800 ms par entité : survoler la même cible ne rappelle pas les ressources
@@ -83,7 +93,7 @@ local function ExtTarget(ent)
     local fres, ftitle
     for _, prov in ipairs(ALT_PROVIDERS) do
         if prov.target and GetResourceState(prov.res) == 'started' then
-            local ok, title = pcall(function() return exports[prov.res]:AltTarget(ent) end)
+            local ok, title = pcall(function() return ProvCall(prov, 'AltTarget', ent) end)
             if ok and title then fres, ftitle = prov.res, title break end
         end
     end
@@ -99,7 +109,7 @@ local function ExtNearby()
     local bRes, bEnt, bTitle, bD
     for _, prov in ipairs(ALT_PROVIDERS) do
         if prov.target and GetResourceState(prov.res) == 'started' then
-            local ok, ent, title = pcall(function() return exports[prov.res]:AltNearby() end)
+            local ok, ent, title = pcall(function() return ProvCall(prov, 'AltNearby') end)
             if ok and ent and ent ~= 0 and DoesEntityExist(ent) then
                 local d = #(GetEntityCoords(ent) - me)
                 if not bD or d < bD then bRes, bEnt, bTitle, bD = prov.res, ent, title, d end
@@ -220,7 +230,7 @@ local function Options(ctx)
     for _, prov in ipairs(ALT_PROVIDERS) do
         if GetResourceState(prov.res) == 'started' and (((ctx.kind == 'player' or ctx.kind == 'vehicle') and not prov.target) or (ctx.kind == 'ext' and prov.target and ctx.provider == prov.res)) then
             local ok, list = pcall(function()
-                return exports[prov.res]:AltOptions({ kind = ctx.kind, sid = ctx.sid, inVehicle = ctx.inVehicle, entity = ctx.entity })
+                return ProvCall(prov, 'AltOptions', { kind = ctx.kind, sid = ctx.sid, inVehicle = ctx.inVehicle, entity = ctx.entity })
             end)
             if ok and type(list) == 'table' then
                 for _, o in ipairs(list) do
@@ -447,7 +457,7 @@ RegisterNUICallback('altSelect', function(body, cb)
         if o.id:sub(1, #prov.prefix) == prov.prefix then
             local id = o.id:sub(#prov.prefix + 1)
             pcall(function()
-                exports[prov.res]:AltSelect(id, { kind = ctx.kind, sid = ctx.sid, inVehicle = ctx.inVehicle, entity = ctx.entity })
+                ProvCall(prov, 'AltSelect', id, { kind = ctx.kind, sid = ctx.sid, inVehicle = ctx.inVehicle, entity = ctx.entity })
             end)
             return
         end

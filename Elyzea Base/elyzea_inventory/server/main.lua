@@ -1476,7 +1476,7 @@ function API.GetStashItems(id)
     return out
 end
 
--- Objets au sol dans un rayon (lecture seule ; ex. recherche de stupéfiants du chien K9, elyzea_k9)
+-- Objets au sol dans un rayon (lecture seule ; ex. recherche de stupéfiants du chien K9, elyzea_police/k9)
 -- → { { drop, coords = vector3, name, count }, … }
 function API.GetDropsInRadius(coords, radius)
     local out = {}

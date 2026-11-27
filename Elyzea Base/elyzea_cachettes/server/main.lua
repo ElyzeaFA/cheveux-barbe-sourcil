@@ -574,7 +574,7 @@ exports('TransferCachettes', function(oldId, newId)
     Rows[oldId], Rows[newId] = nil, nil
     return true
 end)
--- Contenu des cachettes actives d'un véhicule, par plaque (lecture seule ; ex. chien de détection K9, elyzea_k9)
+-- Contenu des cachettes actives d'un véhicule, par plaque (lecture seule ; ex. chien de détection K9, elyzea_police/k9)
 -- → { { slot, type, label, items = { { name, count }, … } }, … }
 exports('GetVehicleHiddenItems', function(plate)
     local vehId = Cach.VehicleId(plate)

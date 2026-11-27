@@ -362,6 +362,7 @@ function L.Ctx(cid)
     local caps = {}
     for k in pairs(rule.caps) do caps[k] = true end
     return { cid = cid, level = e.level or 0, tier = rule.tier, caps = caps, section = a.section, role = a.role or 'membre',
+        secGrades = L.AgentSectionGrades and L.AgentSectionGrades(cid) or {},
         grants = L.grants[cid] or {}, now = os.time(), emp = e, name = e.name, matricule = e.matricule, grade = e.grade }
 end
 
@@ -374,7 +375,7 @@ function L.PublicCtx(ctx)
     local caps = {}
     for k in pairs(ctx.caps) do caps[k] = true end
     return { cid = ctx.cid, name = ctx.name, matricule = ctx.matricule, grade = ctx.grade, level = ctx.level, tier = ctx.tier, section = ctx.section,
-        role = ctx.role, func = L.Agent(ctx.cid).func, caps = caps, tools = tools, sections = secs }
+        role = ctx.role, func = L.Agent(ctx.cid).func, caps = caps, tools = tools, sections = secs, secGrades = ctx.secGrades or {} }
 end
 
 -- ---------------------------------------------------------------------
@@ -517,6 +518,7 @@ function L.Boot()
     L.LoadRules()
     L.LoadAgents()
     L.LoadGrants()
+    if L.LoadSectionGrades then L.LoadSectionGrades() end
     if L.LoadComputers then L.LoadComputers() end
     if L.SeedGmu then L.SeedGmu() end
     L.ready = true

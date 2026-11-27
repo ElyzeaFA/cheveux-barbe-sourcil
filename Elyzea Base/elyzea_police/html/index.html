@@ -54,8 +54,9 @@
   <script src="app.js"></script>
   <script src="map.js"></script>
   <script src="tablet.js"></script>
-  <!-- Système informatique LSPD (ordinateurs, terrain, administration) : page html/lspd/, dans un cadre -->
-  <iframe id="lspdFrame" src="lspd/index.html" title="LSPD" allowtransparency="true"></iframe>
-  <script src="lspd_bridge.js"></script>
+  <!-- Système informatique LSPD (ordinateur, terrain, administration) et unité cynophile K9 : pages dans des cadres -->
+  <iframe id="k9Frame" class="subframe" src="k9/index.html" title="K9" allowtransparency="true"></iframe>
+  <iframe id="lspdFrame" class="subframe" src="lspd/index.html" title="LSPD" allowtransparency="true"></iframe>
+  <script src="frames_bridge.js"></script>
 </body>
 </html>

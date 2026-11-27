@@ -18,7 +18,7 @@ local function roll(p) return math.random() < p end
 local function MissionXp(src, d, kind, key, amount, label)
     local k = ('%d:%s:%s'):format(d.id, kind, tostring(key))
     local t = os.time()
-    if Recent[k] and t - Recent[k] < Config.MissionXp.sameTargetMinutes * 60 then return 0 end
+    if Recent[k] and t - Recent[k] < K9Config.MissionXp.sameTargetMinutes * 60 then return 0 end
     Recent[k] = t
     d.stats.missions[kind] = (d.stats.missions[kind] or 0) + 1
     return K9S.AddXp(src, d, amount, 'mission', label)
@@ -31,13 +31,12 @@ local function ValidTarget(src, target, maxDist)
     local tp = Ped(target)
     if not tp then return nil, 'Personne introuvable.' end
     if GetEntityHealth(tp) <= 100 then return nil, 'Cette personne est déjà à terre.' end
-    if Dist(GetEntityCoords(tp), K9S.Coords(src)) > (maxDist or Config.Target.maxDistance) + 6.0 then return nil, 'Cette personne est trop loin.' end
+    if Dist(GetEntityCoords(tp), K9S.Coords(src)) > (maxDist or K9Config.Target.maxDistance) + 6.0 then return nil, 'Cette personne est trop loin.' end
     return target, tp
 end
 
 local function IsCopOnDuty(target)
-    if GetResourceState('elyzea_police') ~= 'started' then return false end
-    local ok, on = pcall(function() return exports.elyzea_police:IsOnDuty(target) end)
+    local ok, on = pcall(function() return Police.OnDuty(tonumber(target)) end)
     return ok and on == true
 end
 
@@ -45,7 +44,7 @@ end
 --  Ordre donné par le maître → { ok, obey, hesitate, ... }
 -- ---------------------------------------------------------------------
 Ely.callback.register('elyzea_k9:order', function(src, side, orderId, target)
-    if TooFast(src, 'order', Config.Orders.cooldownMs) then return { ok = false, error = 'Laisse à ton chien le temps de réagir.' } end
+    if TooFast(src, 'order', K9Config.Orders.cooldownMs) then return { ok = false, error = 'Laisse à ton chien le temps de réagir.' } end
     local ok, err = Access(src, side, true)
     if not ok then return { ok = false, error = err } end
     local o = K9.Order(orderId)
@@ -59,19 +58,19 @@ Ely.callback.register('elyzea_k9:order', function(src, side, orderId, target)
     -- cible
     local tsrc
     if o.target == 'player' then
-        local maxD = o.id == 'track' and Config.Target.maxDistance or Config.Target.maxDistance
+        local maxD = o.id == 'track' and K9Config.Target.maxDistance or K9Config.Target.maxDistance
         local t, tp = ValidTarget(src, target, maxD)
         if not t then return { ok = false, error = tp } end
         tsrc = t
         if (o.id == 'attack' or o.id == 'takedown') then
             if GetVehiclePedIsIn(tp, false) ~= 0 then return { ok = false, error = 'La personne est dans un véhicule.' } end
-            if side == 'police' and Config.Police.protectOnDutyPolice and IsCopOnDuty(t) then return { ok = false, error = 'Ton chien n\'attaque pas un collègue en service.' } end
+            if side == 'police' and K9Config.Police.protectOnDutyPolice and IsCopOnDuty(t) then return { ok = false, error = 'Ton chien n\'attaque pas un collègue en service.' } end
         end
         out.target = t
     elseif o.target == 'vehicle' then
         local veh = NetworkGetEntityFromNetworkId(int(target, 0))
         if not veh or veh == 0 or not DoesEntityExist(veh) or GetEntityType(veh) ~= 2 then return { ok = false, error = 'Véhicule introuvable.' } end
-        if Dist(GetEntityCoords(veh), K9S.Coords(src)) > Config.Target.vehicleDistance + 4.0 then return { ok = false, error = 'Véhicule trop loin.' } end
+        if Dist(GetEntityCoords(veh), K9S.Coords(src)) > K9Config.Target.vehicleDistance + 4.0 then return { ok = false, error = 'Véhicule trop loin.' } end
         out.target = int(target, 0)
     end
 
@@ -90,7 +89,7 @@ Ely.callback.register('elyzea_k9:order', function(src, side, orderId, target)
 
     a.mode = o.id
     Orders[d.id] = { id = o.id, target = out.target, t = GetGameTimer(), attempts = 0 }
-    if o.id == 'attack' or o.id == 'takedown' then out.chase = Config.Attack.chaseSeconds end
+    if o.id == 'attack' or o.id == 'takedown' then out.chase = K9Config.Attack.chaseSeconds end
     if o.id == 'track' then out.refresh = e.trackRefresh end
     if o.id == 'intim' or o.id == 'bark' then out.seconds = o.id == 'bark' and 6 or e.intimSeconds end
     if o.id == 'search' then out.sniffMs = e.sniffMs end
@@ -133,9 +132,9 @@ Ely.callback.register('elyzea_k9:sniffPerson', function(src, side, target)
     local falsePos = n == 0 and roll(e.falsePositive)
     local r = { ok = true, marked = found or falsePos }
     if found then
-        r.xp = MissionXp(src, d, 'sniff', 'p' .. target, Config.MissionXp.sniffFound, 'Stupéfiants détectés sur une personne')
+        r.xp = MissionXp(src, d, 'sniff', 'p' .. target, K9Config.MissionXp.sniffFound, 'Stupéfiants détectés sur une personne')
     else
-        MissionXp(src, d, 'sniffclear', 'p' .. target, Config.MissionXp.sniffClear, 'Fouille d\'une personne')
+        MissionXp(src, d, 'sniffclear', 'p' .. target, K9Config.MissionXp.sniffClear, 'Fouille d\'une personne')
     end
     return r
 end)
@@ -182,9 +181,9 @@ Ely.callback.register('elyzea_k9:sniffVehicle', function(src, side, netId)
     if falsePos then spots[1] = 'trunk' end
     local r = { ok = true, spots = spots, marked = #spots > 0 }
     if #spots > 0 and not falsePos then
-        r.xp = MissionXp(src, d, 'sniff', 'v' .. plate, Config.MissionXp.sniffFound, ('Stupéfiants détectés dans un véhicule (%s)'):format(plate))
+        r.xp = MissionXp(src, d, 'sniff', 'v' .. plate, K9Config.MissionXp.sniffFound, ('Stupéfiants détectés dans un véhicule (%s)'):format(plate))
     else
-        MissionXp(src, d, 'sniffclear', 'v' .. plate, Config.MissionXp.sniffClear, 'Fouille d\'un véhicule')
+        MissionXp(src, d, 'sniffclear', 'v' .. plate, K9Config.MissionXp.sniffClear, 'Fouille d\'un véhicule')
     end
     return r
 end)
@@ -237,8 +236,8 @@ Ely.callback.register('elyzea_k9:searchZone', function(src, side)
     while #spots > 6 do table.remove(spots) end
     local xp = 0
     for _, s in ipairs(spots) do
-        if s.kind == 'person' then xp = xp + MissionXp(src, d, 'found', 'z' .. s.sid, Config.MissionXp.trackFound, 'Personne retrouvée en fouille de zone') end
-        if s.kind ~= 'person' or s.drugs then xp = xp + MissionXp(src, d, 'sniff', ('z%d:%d'):format(math.floor(s.x), math.floor(s.y)), Config.MissionXp.sniffFound, 'Stupéfiants trouvés en fouille de zone') end
+        if s.kind == 'person' then xp = xp + MissionXp(src, d, 'found', 'z' .. s.sid, K9Config.MissionXp.trackFound, 'Personne retrouvée en fouille de zone') end
+        if s.kind ~= 'person' or s.drugs then xp = xp + MissionXp(src, d, 'sniff', ('z%d:%d'):format(math.floor(s.x), math.floor(s.y)), K9Config.MissionXp.sniffFound, 'Stupéfiants trouvés en fouille de zone') end
     end
     return { ok = true, spots = spots, radius = math.max(e.personRadius, e.drugRadius), xp = xp }
 end)
@@ -252,11 +251,11 @@ Ely.callback.register('elyzea_k9:contact', function(src, side, target)
     local o = Orders[d.id]
     target = tonumber(target)
     if not o or (o.id ~= 'attack' and o.id ~= 'takedown' and o.id ~= 'defend') or o.target ~= target then return { ok = false } end
-    if GetGameTimer() - o.t > (Config.Attack.chaseSeconds + 5) * 1000 then Orders[d.id] = nil return { ok = false, error = 'Poursuite abandonnée.' } end
+    if GetGameTimer() - o.t > (K9Config.Attack.chaseSeconds + 5) * 1000 then Orders[d.id] = nil return { ok = false, error = 'Poursuite abandonnée.' } end
     if TooFast(src, 'contact', 700) then return { ok = false } end
     local tp = Ped(target)
     if not tp then Orders[d.id] = nil return { ok = false } end
-    if Dist(GetEntityCoords(tp), GetEntityCoords(dog)) > Config.Attack.contactDistance + 1.2 then return { ok = false, far = true } end
+    if Dist(GetEntityCoords(tp), GetEntityCoords(dog)) > K9Config.Attack.contactDistance + 1.2 then return { ok = false, far = true } end
     if GetVehiclePedIsIn(tp, false) ~= 0 then Orders[d.id] = nil return { ok = false, error = 'La cible est montée dans un véhicule.' } end
     o.attempts = o.attempts + 1
     local e = K9.Effects(d)
@@ -267,8 +266,8 @@ Ely.callback.register('elyzea_k9:contact', function(src, side, target)
     end
     Orders[d.id] = nil
     local hold = o.id == 'takedown' and 0 or e.holdSeconds
-    TriggerClientEvent('elyzea_k9:client:takedown', target, { dog = K9S.Active[d.id].netId, hold = hold, damage = Config.Attack.bitesDamage, floor = Config.Attack.healthFloor })
-    local xp = MissionXp(src, d, 'takedown', 't' .. target, o.id == 'defend' and Config.MissionXp.defend or Config.MissionXp.takedown,
+    TriggerClientEvent('elyzea_k9:client:takedown', target, { dog = K9S.Active[d.id].netId, hold = hold, damage = K9Config.Attack.bitesDamage, floor = K9Config.Attack.healthFloor })
+    local xp = MissionXp(src, d, 'takedown', 't' .. target, o.id == 'defend' and K9Config.MissionXp.defend or K9Config.MissionXp.takedown,
         o.id == 'defend' and 'Protection de son maître' or 'Cible mise au sol')
     return { ok = true, success = true, hold = hold, xp = xp }
 end)
@@ -282,7 +281,7 @@ Ely.callback.register('elyzea_k9:defendTrigger', function(src, side, aggressor)
     local e = K9.Effects(d)
     local t, tp = ValidTarget(src, aggressor, e.defendRadius + 4.0)
     if not t then return { ok = false } end
-    if side == 'police' and Config.Police.protectOnDutyPolice and IsCopOnDuty(t) then return { ok = false } end
+    if side == 'police' and K9Config.Police.protectOnDutyPolice and IsCopOnDuty(t) then return { ok = false } end
     if GetVehiclePedIsIn(tp, false) ~= 0 then return { ok = false } end
     if not roll(e.defendChance) then return { ok = true, go = false } end
     Orders[d.id] = { id = 'defend', target = t, t = GetGameTimer(), attempts = 0 }
@@ -304,7 +303,7 @@ Ely.callback.register('elyzea_k9:intimidate', function(src, side, target)
     local secs = o.id == 'bark' and 6 or e.intimSeconds
     TriggerClientEvent('elyzea_k9:client:intimidated', target, { dog = K9S.Active[d.id].netId, level = level, seconds = secs })
     local xp = 0
-    if o.id == 'intim' then xp = MissionXp(src, d, 'intim', 'i' .. target, Config.MissionXp.intimidate, 'Intimidation') end
+    if o.id == 'intim' then xp = MissionXp(src, d, 'intim', 'i' .. target, K9Config.MissionXp.intimidate, 'Intimidation') end
     return { ok = true, level = level, seconds = secs, xp = xp }
 end)
 
@@ -318,15 +317,15 @@ Ely.callback.register('elyzea_k9:trackPoint', function(src, side)
     if not o or o.id ~= 'track' then return { ok = false, error = 'Aucune piste en cours.' } end
     local e = K9.Effects(d)
     if TooFast(src, 'track', math.max(800, e.trackRefresh - 600)) then return { ok = true, wait = true } end
-    if GetGameTimer() - o.t > Config.Track.seconds * 1000 then Orders[d.id] = nil return { ok = true, lost = true, reason = 'time' } end
+    if GetGameTimer() - o.t > K9Config.Track.seconds * 1000 then Orders[d.id] = nil return { ok = true, lost = true, reason = 'time' } end
     local tp = Ped(o.target)
     if not tp then Orders[d.id] = nil return { ok = true, lost = true, reason = 'gone' } end
     local c, dc = GetEntityCoords(tp), GetEntityCoords(dog)
     local dist = Dist(c, dc)
-    if dist > Config.Track.maxDistance then Orders[d.id] = nil return { ok = true, lost = true, reason = 'far' } end
-    if dist <= Config.Track.foundDistance then
+    if dist > K9Config.Track.maxDistance then Orders[d.id] = nil return { ok = true, lost = true, reason = 'far' } end
+    if dist <= K9Config.Track.foundDistance then
         Orders[d.id] = nil
-        local xp = MissionXp(src, d, 'found', 'k' .. o.target, Config.MissionXp.trackFound, 'Personne retrouvée par pistage')
+        local xp = MissionXp(src, d, 'found', 'k' .. o.target, K9Config.MissionXp.trackFound, 'Personne retrouvée par pistage')
         return { ok = true, found = true, x = c.x, y = c.y, z = c.z, target = o.target, xp = xp }
     end
     -- en véhicule rapide, la piste se perd vite ; sinon petite chance de perdre la piste selon le niveau
@@ -359,6 +358,6 @@ CreateThread(function()
     while true do
         Wait(10 * 60 * 1000)
         local t = os.time()
-        for k, v in pairs(Recent) do if t - v > Config.MissionXp.sameTargetMinutes * 60 then Recent[k] = nil end end
+        for k, v in pairs(Recent) do if t - v > K9Config.MissionXp.sameTargetMinutes * 60 then Recent[k] = nil end end
     end
 end)

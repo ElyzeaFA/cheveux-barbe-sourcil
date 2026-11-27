@@ -4,11 +4,11 @@
 --  Tout ce qui touche à la sécurité (permissions, distances, réussite des ordres,
 --  détection, expérience) est décidé par le SERVEUR avec ces valeurs.
 -- =====================================================================
-Config = {}
-Config.Debug = false
+K9Config = {}
+K9Config.Debug = false
 
 -- Touches (modifiables par chaque joueur : Paramètres > Raccourcis clavier > FiveM)
-Config.Keys = {
+K9Config.Keys = {
     menu = 'O',          -- menu du chien
     target = 'I',        -- mode ciblage (molette = changer de personne, E = confirmer, Échap = annuler)
 }
@@ -16,13 +16,13 @@ Config.Keys = {
 -- ---------------------------------------------------------------------
 --  Accès
 -- ---------------------------------------------------------------------
-Config.Police = {
+K9Config.Police = {
     enabled = true,
     permission = 'k9',          -- permission des grades de la police (elyzea_police › Direction › Grades)
     requireDuty = true,         -- sortir le chien et donner des ordres : en service uniquement
     protectOnDutyPolice = true, -- un chien de la police n'attaque pas un agent en service
 }
-Config.Gang = {
+K9Config.Gang = {
     enabled = true,
     permission = 'k9',          -- permission des grades des groupes illégaux (elyzea_illegal › Grades)
     -- types de groupes autorisés (elyzea_illegal : gang, organisation, cartel)
@@ -39,7 +39,7 @@ Config.Gang = {
 --    speed  : vitesse de course (×)          health : santé (×)
 --    sniff / track / attack / defense / intim : bonus de réussite (en points de %, ajoutés aux compétences)
 -- ---------------------------------------------------------------------
-Config.Breeds = {
+K9Config.Breeds = {
     { id = 'shepherd', label = 'Berger allemand', model = 'a_c_shepherd', sides = { police = true, gang = true },
       desc = 'Polyvalent, endurant et très attentif. La référence des unités cynophiles.',
       traits = { flair = 4, vitesse = 4, puissance = 4, endurance = 5 },
@@ -78,7 +78,7 @@ Config.Breeds = {
 -- ---------------------------------------------------------------------
 --  Spécialités (police) : compétence principale et plafonds des compétences
 -- ---------------------------------------------------------------------
-Config.Specialties = {
+K9Config.Specialties = {
     { id = 'detection', label = 'Détection de stupéfiants', icon = '👃', main = 'sniff',
       desc = 'Personnes, véhicules (coffre, habitacle, cachettes) et zones.',
       start = { sniff = 2, obey = 1, track = 1, attack = 1 }, caps = { sniff = 5, obey = 5, track = 3, attack = 2 } },
@@ -91,7 +91,7 @@ Config.Specialties = {
 }
 
 -- Compétences (descriptions par niveau, affichées dans le menu)
-Config.Skills = {
+K9Config.Skills = {
     police = {
         { id = 'sniff', label = 'Reniflage', levels = { 'Détection basique, portée et précision faibles.', 'Meilleure détection.', 'Meilleure précision, repère les cachettes.', 'Détection plus rapide et plus efficace.', 'Capacité de détection maximale.' } },
         { id = 'obey', label = 'Obéissance', levels = { 'Peut hésiter, désobéir ou avoir peur.', 'Meilleure réponse aux commandes.', 'Meilleure maîtrise du chien.', 'Exécution rapide, peu d\'hésitation.', 'Obéissance excellente.' } },
@@ -104,13 +104,13 @@ Config.Skills = {
         { id = 'intim', label = 'Intimidation', levels = { 'Aboie sans conviction.', 'Grogne et aboie.', 'Comportement menaçant, la cible ralentit.', 'La cible n\'ose plus courir.', 'Tétanise la cible.' } },
     },
 }
-Config.GangStart = { attack = 1, defense = 1, intim = 1 }
-Config.GangCaps = { attack = 5, defense = 5, intim = 5 }
+K9Config.GangStart = { attack = 1, defense = 1, intim = 1 }
+K9Config.GangCaps = { attack = 5, defense = 5, intim = 5 }
 
 -- ---------------------------------------------------------------------
 --  Progression
 -- ---------------------------------------------------------------------
-Config.Progress = {
+K9Config.Progress = {
     maxLevel = 30,
     -- expérience pour passer du niveau n au niveau n+1 : base + step × (n-1)^power (≈ 12 000 XP au total : plusieurs semaines de jeu normal)
     xpBase = 120, xpStep = 12, xpPower = 1.2,
@@ -121,7 +121,7 @@ Config.Progress = {
 }
 
 -- Expérience gagnée en intervention (réelle, sur de vrais joueurs) ; limites anti-farm
-Config.MissionXp = {
+K9Config.MissionXp = {
     sniffFound = 60,       -- drogue trouvée (personne / véhicule / zone)
     sniffClear = 10,       -- fouille sans rien trouver
     takedown = 70,         -- cible mise au sol
@@ -135,7 +135,7 @@ Config.MissionXp = {
 -- ---------------------------------------------------------------------
 --  Entraînement (exercices réels en jeu, anti-farm)
 -- ---------------------------------------------------------------------
-Config.Training = {
+K9Config.Training = {
     dailyCap = 700,             -- XP d'entraînement max par jour et par chien
     repeatPenalty = 0.6,        -- même exercice refait dans l'heure : XP × 0,6 à chaque répétition
     cooldownMinutes = 6,        -- délai minimum avant de refaire le MÊME exercice
@@ -158,32 +158,32 @@ Config.Training = {
 -- ---------------------------------------------------------------------
 --  Ordres et distances
 -- ---------------------------------------------------------------------
-Config.Target = {
+K9Config.Target = {
     maxDistance = 35.0,         -- mètres : personnes proposées en mode ciblage
     vehicleDistance = 12.0,     -- mètres : véhicules proposés (renifler un véhicule)
     refreshMs = 500,
 }
-Config.Orders = {
+K9Config.Orders = {
     cooldownMs = 1500,          -- anti-spam entre deux ordres
     dogLeash = 60.0,            -- le chien doit être à moins de ça de son maître pour recevoir un ordre
 }
-Config.Attack = {
+K9Config.Attack = {
     contactDistance = 2.6,      -- le serveur vérifie la distance chien-cible avant la mise au sol
     chaseSeconds = 25,          -- abandon de la poursuite au-delà
     holdSeconds = { 4, 10 },    -- maintien au sol : du niveau 1 au niveau 5
     bitesDamage = 6,            -- dégâts par morsure (contrôlés : les dégâts natifs des chiens sont coupés)
     healthFloor = 120,          -- santé minimale laissée par un chien (sur 200 ; GTA : mort à 100) → un chien ne tue jamais
 }
-Config.Track = {
+K9Config.Track = {
     maxDistance = 600.0,        -- une piste se perd au-delà
     foundDistance = 9.0,
     seconds = 180,
 }
-Config.Search = {
+K9Config.Search = {
     personRadius = { 15.0, 45.0 },   -- recherche de personnes cachées : rayon du niveau 1 au niveau 5 (pistage)
     drugRadius = { 8.0, 24.0 },      -- recherche de stupéfiants au sol (sacs, colis) : niveau 1 à 5 (reniflage)
 }
-Config.Defend = {
+K9Config.Defend = {
     radius = { 6.0, 18.0 },     -- portée de protection du niveau 1 au niveau 5 (défense ; obéissance pour la police)
     reactionMs = { 2600, 600 }, -- délai de réaction
     growlArmed = true,          -- grogne quand une personne armée s'approche
@@ -192,7 +192,7 @@ Config.Defend = {
 -- ---------------------------------------------------------------------
 --  Stupéfiants : objets d'elyzea_inventory que le chien sait détecter
 -- ---------------------------------------------------------------------
-Config.Drugs = {
+K9Config.Drugs = {
     prefixes = { 'weed', 'joint', 'coke', 'cocaine', 'coca_', 'crack', 'meth', 'xtc', 'opi_', 'oxy', 'ketamine', 'mushroom', 'heroin', 'lsd', 'drg_opium' },
     exclude = { 'meth_chemicals', 'baking_soda', 'drg_dye_pink', 'drg_dye_blue', 'drg_dye_yellow', 'drg_syringe_empty', 'drg_safrole' },
     extra = { 'dried_mushroom', 'magic_mushroom' },
@@ -201,7 +201,27 @@ Config.Drugs = {
 -- ---------------------------------------------------------------------
 --  Santé, blessures
 -- ---------------------------------------------------------------------
-Config.Health = {
+K9Config.Health = {
     invincible = false,
     injuredMinutes = 20,        -- chien gravement blessé : indisponible pendant ce délai (soigné au chenil)
+}
+
+-- ---------------------------------------------------------------------
+-- Centre cynophile (police) : PNJ policier posé par le staff
+--  · Un agent ne peut choisir son chien QU'AUPRÈS de ce PNJ, et seulement si sa formation
+--    « Maître-chien (K-9) » est validée (et pas expirée) dans le LSPD (ordinateur › Formations).
+--  · Staff (permission admin_menu « lspd_admin » ou ACE elyzea.lspd.admin) :
+--      /k9_pnj [nom]      pose un PNJ à ta position, tourné comme toi
+--      /k9_pnj_retirer    retire le PNJ le plus proche (5 m)
+--  · Les chiens des gangs ne sont pas concernés (menu O comme avant).
+-- ---------------------------------------------------------------------
+K9Config.Trainer = {
+    enabled = true,
+    training = 'k9',                     -- clé de la formation LSPD exigée (LspdConfig.Trainings)
+    requireTraining = true,
+    model = 's_m_y_cop_01',              -- policier
+    scenario = 'WORLD_HUMAN_CLIPBOARD',
+    distance = 2.2,                      -- E à moins de X m
+    spawnDistance = 80.0,                -- le PNJ n'existe que pour les joueurs proches
+    defaultName = 'Centre cynophile',
 }

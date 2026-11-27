@@ -7,7 +7,7 @@ local NPC_MODELS = { police = 's_m_m_security_01', gang = 'g_m_y_mexgoon_01' }
 local spawned = {}   -- entités créées pour l'exercice (nettoyées à la fin)
 
 local function keyHud(ex, text, progress, extra)
-    C.Hud({ show = true, title = ex.label, text = text, progress = progress, extra = extra, abort = 'Échap : abandonner' })
+    K9C.Hud({ show = true, title = ex.label, text = text, progress = progress, extra = extra, abort = 'Échap : abandonner' })
 end
 local function aborted()
     DisableControlAction(0, 200, true) DisableControlAction(0, 322, true)
@@ -16,11 +16,11 @@ end
 local function cleanupEx()
     for _, e in ipairs(spawned) do if DoesEntityExist(e) then DeleteEntity(e) end end
     spawned = {}
-    C.HudHide()
+    K9C.HudHide()
 end
-local function groundAt(x, y, z) return C.Ground(x, y, z + 2.0) or z end
+local function groundAt(x, y, z) return K9C.Ground(x, y, z + 2.0) or z end
 local function spawnNpc(side, pos, heading)
-    local hash = C.LoadModel(NPC_MODELS[side] or 's_m_m_security_01')
+    local hash = K9C.LoadModel(NPC_MODELS[side] or 's_m_m_security_01')
     if not hash then return nil end
     local npc = CreatePed(4, hash, pos.x, pos.y, pos.z, heading or 0.0, true, true)
     SetModelAsNoLongerNeeded(hash)
@@ -37,7 +37,7 @@ local function pointAround(origin, minR, maxR)
         local a = math.random() * math.pi * 2
         local r = minR + math.random() * (maxR - minR)
         local x, y = origin.x + math.cos(a) * r, origin.y + math.sin(a) * r
-        local z = C.Ground(x, y, origin.z)
+        local z = K9C.Ground(x, y, origin.z)
         if z and math.abs(z - origin.z) < 4.0 then return vector3(x, y, z) end
     end
     return vector3(origin.x + minR, origin.y, origin.z)
@@ -64,15 +64,15 @@ EX.obey = function(d, ex, e)
             if math.random() < e.obeyChance then
                 ok = ok + 1
                 if c[1] == 'come' then
-                    TaskGoToEntity(d.ped, PlayerPedId(), 4000, 1.0, 2.0, 1073741824, 0) Wait(2200) C.Pose(d.ped, 'sit', 1800, false)
-                elseif c[1] == 'stay' then ClearPedTasks(d.ped) TaskStandStill(d.ped, 2500) else C.Pose(d.ped, c[1], 2500, false) end
-                C.Notify(('%s : « %s » réussi.'):format(d.name, c[2]), 'success')
+                    TaskGoToEntity(d.ped, PlayerPedId(), 4000, 1.0, 2.0, 1073741824, 0) Wait(2200) K9C.Pose(d.ped, 'sit', 1800, false)
+                elseif c[1] == 'stay' then ClearPedTasks(d.ped) TaskStandStill(d.ped, 2500) else K9C.Pose(d.ped, c[1], 2500, false) end
+                K9C.Notify(('%s : « %s » réussi.'):format(d.name, c[2]), 'success')
             else
                 TaskTurnPedToFaceEntity(d.ped, PlayerPedId(), 1000)
-                C.Notify(('%s hésite et ne fait pas « %s ».'):format(d.name, c[2]), 'error')
+                K9C.Notify(('%s hésite et ne fait pas « %s ».'):format(d.name, c[2]), 'error')
             end
         else
-            C.Notify('Trop tard : donne les ordres franchement.', 'error')
+            K9C.Notify('Trop tard : donne les ordres franchement.', 'error')
         end
         Wait(2600)
         ClearPedTasks(d.ped)
@@ -83,7 +83,7 @@ end
 -- 2. Reniflage : 3 leurres cachés + 2 fausses pistes ; le chien marque, le maître valide (E près du leurre)
 EX.sniff = function(d, ex, e)
     local me = GetEntityCoords(PlayerPedId())
-    local hash = C.LoadModel('prop_paper_bag_small')
+    local hash = K9C.LoadModel('prop_paper_bag_small')
     local lures, decoys = {}, {}
     for i = 1, 3 do
         local p = pointAround(me, 8.0, 20.0)
@@ -110,13 +110,13 @@ EX.sniff = function(d, ex, e)
             if aborted() then return nil end
             Wait(0)
         end
-        C.Pose(d.ped, 'sniff', e.sniffMs / 3, false)
+        K9C.Pose(d.ped, 'sniff', e.sniffMs / 3, false)
         Wait(math.floor(e.sniffMs / 3))
         if q.decoy then
-            C.Notify(('%s s\'attarde sur une fausse piste…'):format(d.name), 'inform')
+            K9C.Notify(('%s s\'attarde sur une fausse piste…'):format(d.name), 'inform')
         else
-            if not C.Pose(d.ped, 'indicate', -1, true) then C.Pose(d.ped, 'sit', -1, true) end
-            C.Vocal(d.ped, 'BARK')
+            if not K9C.Pose(d.ped, 'indicate', -1, true) then K9C.Pose(d.ped, 'sit', -1, true) end
+            K9C.Vocal(d.ped, 'BARK')
             local vt = GetGameTimer() + 12000
             while GetGameTimer() < vt do
                 local near = #(GetEntityCoords(PlayerPedId()) - q.pos) < 2.8
@@ -142,12 +142,12 @@ EX.track = function(d, ex, e)
         heading = heading + (math.random() - 0.5) * 1.2
         local r = 14.0 + math.random() * 8.0
         local x, y = cur.x + math.cos(heading) * r, cur.y + math.sin(heading) * r
-        local z = C.Ground(x, y, cur.z)
+        local z = K9C.Ground(x, y, cur.z)
         if not z or math.abs(z - cur.z) > 5.0 then heading = heading + math.pi * 0.6 z = cur.z x, y = cur.x + math.cos(heading) * r, cur.y + math.sin(heading) * r end
         cur = vector3(x, y, groundAt(x, y, cur.z))
         pts[i] = cur
     end
-    local hash = C.LoadModel('prop_cs_heist_bag_01')
+    local hash = K9C.LoadModel('prop_cs_heist_bag_01')
     if hash then local obj = CreateObject(hash, cur.x, cur.y, cur.z, false, false, false) PlaceObjectOnGroundProperly(obj) FreezeEntityPosition(obj, true) spawned[#spawned + 1] = obj end
     keyHud(ex, 'Une piste a été tracée. Appuie sur E : « Cherche, piste ! » puis suis ton chien.', 0)
     while not IsControlJustPressed(0, 38) do if aborted() then return nil end Wait(0) end
@@ -158,8 +158,8 @@ EX.track = function(d, ex, e)
         local q = vector3(p.x + (math.random() - 0.5) * err, p.y + (math.random() - 0.5) * err, p.z)
         if math.random() > e.trackChance then
             lost = lost + 1
-            C.Pose(d.ped, 'sniff', 2500, false)
-            C.Notify(('%s hésite sur la piste…'):format(d.name), 'inform')
+            K9C.Pose(d.ped, 'sniff', 2500, false)
+            K9C.Notify(('%s hésite sur la piste…'):format(d.name), 'inform')
             Wait(2600)
         end
         TaskFollowNavMeshToCoord(d.ped, q.x, q.y, q.z, 2.2, 20000, 1.5, true, 0.0)
@@ -174,8 +174,8 @@ EX.track = function(d, ex, e)
             Wait(0)
         end
     end
-    if not C.Pose(d.ped, 'indicate', 3000, false) then C.Pose(d.ped, 'sit', 3000, false) end
-    C.Vocal(d.ped, 'BARK')
+    if not K9C.Pose(d.ped, 'indicate', 3000, false) then K9C.Pose(d.ped, 'sit', 3000, false) end
+    K9C.Vocal(d.ped, 'BARK')
     local score = 1 - math.min(0.5, lost * 0.12) - math.min(0.3, far / 2000)
     return math.max(0.2, score)
 end
@@ -198,7 +198,7 @@ EX.attack = function(d, ex, e)
         if #(GetEntityCoords(d.ped) - GetEntityCoords(npc)) < 2.2 then
             tries = tries + 1
             if math.random() < e.attackChance then grabbed = true else
-                C.Notify(('%s manque sa saisie.'):format(d.name), 'inform')
+                K9C.Notify(('%s manque sa saisie.'):format(d.name), 'inform')
                 Wait(900)
                 TaskGoToEntity(d.ped, npc, -1, 0.8, 3.0, 1073741824, 0)
             end
@@ -209,7 +209,7 @@ EX.attack = function(d, ex, e)
     if not grabbed then return 0.15 end
     TaskCombatPed(d.ped, npc, 0, 16)
     TaskHandsUp(npc, 6000, d.ped, -1, true)
-    C.Notify(('%s saisit la manche !'):format(d.name), 'success')
+    K9C.Notify(('%s saisit la manche !'):format(d.name), 'success')
     Wait(1500)
     local released, orders = false, 0
     local tt = GetGameTimer() + 15000
@@ -219,7 +219,7 @@ EX.attack = function(d, ex, e)
         if IsControlJustPressed(0, 47) then
             orders = orders + 1
             Wait(e.hesitateMs)
-            if math.random() < e.obeyChance then released = true else C.Notify(('%s ne lâche pas !'):format(d.name), 'error') end
+            if math.random() < e.obeyChance then released = true else K9C.Notify(('%s ne lâche pas !'):format(d.name), 'error') end
         end
         Wait(0)
     end
@@ -234,7 +234,7 @@ EX.defense = function(d, ex, e)
     local me = PlayerPedId()
     keyHud(ex, 'Appuie sur E pour mettre ton chien en garde.', 0)
     while not IsControlJustPressed(0, 38) do if aborted() then return nil end Wait(0) end
-    C.Pose(d.ped, 'sit', 2000, false)
+    K9C.Pose(d.ped, 'sit', 2000, false)
     Wait(1500 + math.random(1500))
     local a = math.random() * math.pi * 2
     local mc = GetEntityCoords(me)
@@ -242,7 +242,7 @@ EX.defense = function(d, ex, e)
     local npc = spawnNpc(d.side, vector3(sx, sy, groundAt(sx, sy, mc.z)), 0.0)
     if not npc then return nil end
     TaskGoToEntity(npc, me, -1, 1.0, 3.0, 1073741824, 0)
-    C.Notify('Un individu menaçant fonce sur toi !', 'error')
+    K9C.Notify('Un individu menaçant fonce sur toi !', 'error')
     local t0 = GetGameTimer()
     local reacted = false
     local willReact = math.random() < e.defendChance
@@ -251,20 +251,20 @@ EX.defense = function(d, ex, e)
         local npcToMe = #(GetEntityCoords(npc) - GetEntityCoords(me))
         if not reacted and willReact and GetGameTimer() - t0 > e.defendReactionMs and npcToMe < e.defendRadius + 12.0 then
             reacted = true
-            C.Vocal(d.ped, 'GROWL')
+            K9C.Vocal(d.ped, 'GROWL')
             TaskGoToEntity(d.ped, npc, -1, 0.8, 3.0, 1073741824, 0)
         end
         if reacted and #(GetEntityCoords(d.ped) - GetEntityCoords(npc)) < 2.2 then
             TaskCombatPed(d.ped, npc, 0, 16)
             ClearPedTasks(npc)
             SetPedToRagdoll(npc, 3000, 3000, 0, false, false, false)
-            C.Notify(('%s intercepte l\'individu !'):format(d.name), 'success')
+            K9C.Notify(('%s intercepte l\'individu !'):format(d.name), 'success')
             Wait(2500)
             ClearPedTasks(d.ped)
             return math.max(0.4, 1 - (GetGameTimer() - t0) / 20000 * 0.5)
         end
         if npcToMe < 1.5 then
-            C.Notify(('%s n\'a pas réagi à temps.'):format(d.name), 'error')
+            K9C.Notify(('%s n\'a pas réagi à temps.'):format(d.name), 'error')
             return 0.1
         end
         keyHud(ex, reacted and ('%s intervient !'):format(d.name) or 'Reste calme… ton chien doit réagir.', (GetGameTimer() - t0) / 20000)
@@ -287,13 +287,13 @@ EX.intim = function(d, ex, e)
         keyHud(ex, 'Appuie sur E pour faire aboyer / grogner ton chien.', fear / 100, ('Peur de l\'individu : %d %%'):format(math.floor(fear)))
         if IsControlJustPressed(0, 38) then
             TaskTurnPedToFaceEntity(d.ped, npc, 500)
-            C.Pose(d.ped, 'bark', 1100, false)
-            C.Vocal(d.ped, math.random() < 0.5 and 'GROWL' or 'BARK')
+            K9C.Pose(d.ped, 'bark', 1100, false)
+            K9C.Vocal(d.ped, math.random() < 0.5 and 'GROWL' or 'BARK')
             if math.random() < e.obeyChance then fear = fear + 6 + e.intimLevel * 3 end
         end
         if fear >= 100 then
             TaskHandsUp(npc, 5000, d.ped, -1, true)
-            C.Notify('L\'individu lève les mains !', 'success')
+            K9C.Notify('L\'individu lève les mains !', 'success')
             Wait(2500)
             return math.max(0.4, 1 - (GetGameTimer() - t0) / limit * 0.6)
         end
@@ -304,37 +304,37 @@ EX.intim = function(d, ex, e)
 end
 
 -- ---------------------------------------------------------------------
-function C.StartExercise(exId)
-    local d = C.dog
-    if not d or not DoesEntityExist(d.ped) then return C.Notify('Sors ton chien d\'abord.', 'error') end
-    if d.veh or IsPedInAnyVehicle(PlayerPedId(), false) then return C.Notify('Descends du véhicule.', 'error') end
+function K9C.StartExercise(exId)
+    local d = K9C.dog
+    if not d or not DoesEntityExist(d.ped) then return K9C.Notify('Sors ton chien d\'abord.', 'error') end
+    if d.veh or IsPedInAnyVehicle(PlayerPedId(), false) then return K9C.Notify('Descends du véhicule.', 'error') end
     if d.ex then return end
     local ex = K9.Exercise(exId)
     local fn = ex and EX[exId]
     if not fn then return end
     local ok, res = Ely.callback.await('elyzea_k9:exStart', false, d.side, exId)
-    if not ok then return C.Notify(res or 'Exercice impossible.', 'error') end
+    if not ok then return K9C.Notify(res or 'Exercice impossible.', 'error') end
     d.ex, d.busy = exId, true
     ClearPedTasks(d.ped)
     local okRun, score = pcall(fn, d, ex, res.effects or d.effects)
     cleanupEx()
-    if C.dog ~= d then TriggerServerEvent('elyzea_k9:server:exAbort') return end
+    if K9C.dog ~= d then TriggerServerEvent('elyzea_k9:server:exAbort') return end
     d.ex = nil
     if not okRun or score == nil then
         TriggerServerEvent('elyzea_k9:server:exAbort')
-        C.Notify('Exercice abandonné.', 'inform')
-        return C.Heel(d)
+        K9C.Notify('Exercice abandonné.', 'inform')
+        return K9C.Heel(d)
     end
     local ok2, r = Ely.callback.await('elyzea_k9:exFinish', false, d.side, exId, score)
     if ok2 and r then
         if (r.xp or 0) > 0 then
-            C.Notify(('%s : %d %% de réussite · +%d XP.'):format(ex.label, math.floor((r.score or score) * 100), r.xp), 'success')
-            if (r.score or score) >= 0.5 then C.Reward(true) end
+            K9C.Notify(('%s : %d %% de réussite · +%d XP.'):format(ex.label, math.floor((r.score or score) * 100), r.xp), 'success')
+            if (r.score or score) >= 0.5 then K9C.Reward(true) end
         else
-            C.Notify(r.msg or ('%s : aucune expérience (limite du jour atteinte ?).'):format(ex.label), 'inform')
+            K9C.Notify(r.msg or ('%s : aucune expérience (limite du jour atteinte ?).'):format(ex.label), 'inform')
         end
     else
-        C.Notify(r or 'Exercice non validé.', 'error')
+        K9C.Notify(r or 'Exercice non validé.', 'error')
     end
-    C.Heel(d)
+    K9C.Heel(d)
 end

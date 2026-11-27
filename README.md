@@ -398,4 +398,7 @@ sections (PD, CID, GMU, NU, VU, SWAT, IAD, FSU), dossiers Confidentiel / Secret 
 personnel (promotions, carrière, badges), preuves et chaîne de conservation, base GMU avec carte des territoires, mini-jeux.
 Après le premier démarrage : `/lspd_admin` (permission admin_menu « LSPD : système informatique »).
 Il fait partie de la ressource `elyzea_police` (dossier `lspd/`) : pas de ressource séparée.
+Le poste est un vrai PC (démarrage, connexion, bureau, fenêtres, menu Démarrer) qui regroupe tout : LSPD, MDT de la police, unité cynophile, sections.
+Grades de section attribuables : un agent voit chaque section où il a un grade. L'unité cynophile K9 est aussi dans `elyzea_police` (dossier `k9/`) :
+les agents choisissent leur chien auprès d'un PNJ de centre cynophile (`/k9_pnj`) une fois leur formation K-9 validée.
 Mode d'emploi complet : [`Elyzea Base/elyzea_police/lspd/README.md`](Elyzea%20Base/elyzea_police/lspd/README.md).

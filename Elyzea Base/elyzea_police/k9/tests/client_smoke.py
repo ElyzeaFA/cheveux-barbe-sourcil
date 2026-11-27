@@ -72,6 +72,8 @@ function RegisterNUICallback(n, f) nui[n] = f end
 function RegisterNetEvent(n, f) if f then events[n] = f end end
 function AddEventHandler(n, f) events[n] = f end
 function SendNUIMessage(m) LASTNUI = m end
+GlobalState = { k9Trainers = { { id = 1, x = 3, y = 0, z = 30, h = 0, name = 'Centre' } } }
+LocalPlayer = { state = { police = { duty = true } } }
 Ely = { notify = function(d) notes[#notes + 1] = d.description end, callback = { await = function(n, _, ...) local r = cbres[n] if type(r) == 'function' then return r(...) end if type(r) == 'table' and r.__multi then return table.unpack(r) end return r end } }
 ''')
 g = L.globals()
@@ -85,10 +87,10 @@ def load(f):
     src = open(os.path.join(root, f), encoding='utf-8').read()
     src = re.sub(r'`([A-Z][A-Z0-9_]+)`', r'joaat("\1")', src)
     L.execute(src)
-for f in ['config.lua', 'shared/k9.lua', 'client/main.lua', 'client/dog.lua', 'client/target.lua', 'client/victim.lua', 'client/training.lua', 'client/preview.lua', 'client/alt.lua']:
+for f in ['config.lua', 'shared/k9.lua', 'client/main.lua', 'client/dog.lua', 'client/target.lua', 'client/victim.lua', 'client/training.lua', 'client/preview.lua', 'client/alt.lua', 'client/trainer.lua']:
     load(f)
 L.execute(r'''
-C.Ground = function() return 30.0 end
+K9C.Ground = function() return 30.0 end
 function run(label, f)
     local co = coroutine.create(f)
     local ok, e = coroutine.resume(co)
@@ -101,8 +103,8 @@ function run(label, f)
 end
 local E = K9.Effects({ side = 'police', breed = 'shepherd', specialty = 'attack', level = 5, skills = { sniff = 2, obey = 3, track = 2, attack = 4 } })
 cbres['elyzea_k9:requestSpawn'] = { true, { token = 't', model = 'a_c_shepherd', dog = { id = 1, name = 'Rex', health = 90 }, effects = E }, __multi = true }
-run('sortir', function() C.SpawnDog('police') end)
-assert(C.dog and C.dog.ped == 500, 'chien non sorti')
+run('sortir', function() K9C.SpawnDog('police') end)
+assert(K9C.dog and K9C.dog.ped == 500, 'chien non sorti')
 for _, o in ipairs({ 'follow', 'stay', 'sit', 'lie', 'come', 'defend', 'search', 'sniffp', 'sniffv', 'bark', 'intim', 'attack', 'takedown', 'track' }) do
     local target = (o == 'sniffv') and 3001 or 12
     cbres['elyzea_k9:order'] = { ok = true, obey = true, hesitate = 100, order = o, target = target, chase = 1, sniffMs = 600, seconds = 1, refresh = 500 }
@@ -112,16 +114,16 @@ for _, o in ipairs({ 'follow', 'stay', 'sit', 'lie', 'come', 'defend', 'search',
     cbres['elyzea_k9:intimidate'] = { ok = true, level = 3, seconds = 1 }
     cbres['elyzea_k9:contact'] = { ok = true, success = true, hold = 1, xp = 70 }
     cbres['elyzea_k9:trackPoint'] = { ok = true, found = true, x = 3, y = 0, z = 30, target = 12, xp = 90 }
-    C.dog.busy = false
-    run('ordre ' .. o, function() C.Order(o, target) end)
+    K9C.dog.busy = false
+    run('ordre ' .. o, function() K9C.Order(o, target) end)
 end
 cbres['elyzea_k9:order'] = { ok = true, obey = false, fear = true, hesitate = 100 }
-run('refus', function() C.Order('attack', 12) end)
+run('refus', function() K9C.Order('attack', 12) end)
 -- ciblage : ouvrir, molette, changer d'ordre, confirmer
 cbres['elyzea_k9:order'] = { ok = true, obey = true, hesitate = 0, order = 'bark', target = 12, seconds = 1 }
-C.dog.busy = false
+K9C.dog.busy = false
 run('ciblage', function()
-    C.StartTarget('bark')
+    K9C.StartTarget('bark')
     press_keys = { [15] = true } Wait() press_keys = { [175] = true } Wait() press_keys = { [174] = true } Wait() press_keys = { [38] = true } Wait() press_keys = nil
 end)
 -- victime
@@ -131,22 +133,22 @@ run('victime intimidée', function() events['elyzea_k9:client:intimidated']({ do
 for _, ex in ipairs({ 'obey', 'sniff', 'track', 'attack', 'defense', 'intim' }) do
     cbres['elyzea_k9:exStart'] = { true, { effects = E, seconds = 60 }, __multi = true }
     cbres['elyzea_k9:exFinish'] = { true, { xp = 40, score = 0.8 }, __multi = true }
-    C.dog.ex, C.dog.busy = nil, false
+    K9C.dog.ex, K9C.dog.busy = nil, false
     press_keys = { [38] = true, [47] = true }
-    run('exercice ' .. ex, function() C.StartExercise(ex) end)
+    run('exercice ' .. ex, function() K9C.StartExercise(ex) end)
     press_keys = nil
 end
 -- ALT
-assert(EXP_AltTarget(500) ~= nil, 'ALT : chien non reconnu')
-assert(#EXP_AltOptions({ entity = 500 }) >= 8, 'ALT : options')
-run('ALT', function() EXP_AltSelect('sit', { entity = 500 }) end)
+assert(K9Alt.AltTarget(500) ~= nil, 'ALT : chien non reconnu')
+assert(#K9Alt.AltOptions({ entity = 500 }) >= 8, 'ALT : options')
+run('ALT', function() K9Alt.AltSelect('sit', { entity = 500 }) end)
 -- menu (NUI)
 cbres['elyzea_k9:open'] = { ok = true, sides = {}, breeds = { { id = 'shepherd', model = 'a_c_shepherd' } } }
-run('menu', function() C.OpenMenu() nui.close({}, function() end) end)
-run('aperçu', function() C.Preview('a_c_shepherd') Wait() C.PreviewRotate(30) C.StopPreview() end)
+run('menu', function() K9C.OpenMenu() nui.k9_close({}, function() end) end)
+run('aperçu', function() K9C.Preview('a_c_shepherd') Wait() K9C.PreviewRotate(30) K9C.StopPreview() end)
 cbres['elyzea_k9:store'] = true
-run('renvoyer', function() C.StoreDog() end)
-assert(C.dog == nil, 'chien non rangé')
+run('renvoyer', function() K9C.StoreDog() end)
+assert(K9C.dog == nil, 'chien non rangé')
 ''')
 for n in g.notes.values(): print('  note :', n)
 errs = list(g.errors.values())

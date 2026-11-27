@@ -20,7 +20,7 @@ const MOCK = () => {
     evidenceTypes: ['Douille'], analyses: [{ key: 'balistique', label: 'Balistique', game: 'match' }], reagents: ['Marquis', 'Mecke'], substances: [{ key: 'cocaine', label: 'Cocaïne', colors: ['#ccc', '#ccc'] }],
     trainings: [], operationKinds: ['Opération tactique'], offenses: [], map: { image: 'about:blank', minX: -5661.2, maxX: 6694.0, minY: -4058.5, maxY: 8429.3 }, minigames: {}, xpLevels: [0, 100, 250, 500], idleLock: 5, idleLogout: 20 };
   const me = { cid: 'L1', name: 'Léa Martin', matricule: 'LSPD-009', grade: 'Lieutenant', level: 9, tier: 'lieutenant', section: 'CID', role: 'membre', caps: { complete: true, create: true, ts_create: true, staff_view: true, badge: true },
-    tools: { citizens: 3, vehicles: 3, evidence: 3, reports: 3, dispatch: 2, training: 1 }, sections: { CID: 3, GMU: 1 } };
+    tools: { citizens: 3, vehicles: 3, evidence: 3, reports: 3, dispatch: 2, training: 1 }, sections: { CID: 3, GMU: 1 }, secGrades: { GMU: { id: 9, name: 'Analyste', rank: 1, access: 1, head: false } } };
   const dossier = { id: 7, ref: 'CID-2026-00007', section: 'CID', category: 'Homicide', classification: 'top_secret', title: 'Opération Corbeau', summary: 'Soupçon de taupe au sein du LSPD.\nInformations à ne pas diffuser.',
     status: 'ouvert', creatorName: 'Léa Martin', t: now - 86400, u: now, level: 4, canClassifyTs: true, people: [{ id: 1, citizenid: 'Z1', name: 'Zoé Durand', role: 'suspect', notes: 'Vue sur les lieux' }], vehicles: [],
     entries: [{ id: 1, kind: 'evenement', title: 'Appel anonyme', body: 'Signalement d\'une transaction à Grove Street.', event_at: '2026-11-20 22:10', author_name: 'Léa Martin', t: now - 7000, attachments: [] },
@@ -37,10 +37,15 @@ const MOCK = () => {
     territories: () => ({ list: [{ id: 1, org_id: 8, name: 'Del Perro', kind: 'zone', org: 'No Mercy', color: '#9333ea', contested: true, points: [{ x: -1880, y: -800 }, { x: -1320, y: -800 }, { x: -1320, y: -240 }, { x: -1880, y: -240 }] }], level: 1 }),
     roster: () => ({ list: [{ cid: 'L2', name: 'Luc Bernard', matricule: 'LSPD-010', grade: 'Lieutenant', section: 'GMU', online: true }] }),
     photo: () => ({ error: 'x' }),
+    k9Unit: () => ({ dogs: [{ id: 1, name: 'Rex', breed: 'Berger allemand', specialty: 'Détection', level: 6, handler: 'Léa Martin', matricule: 'LSPD-009', grade: 'Lieutenant', mine: true, injured: 0, active: true }],
+      trained: [{ name: 'Léa Martin', matricule: 'LSPD-009', grade: 'Lieutenant', hasDog: true }, { name: 'Luc Bernard', matricule: 'LSPD-010', grade: 'Lieutenant', hasDog: false }],
+      centers: [{ name: 'Centre K9 Mission Row', x: 440, y: -980 }], training: 'k9' }),
   };
+  window.__posts = [];
   window.__LSPD_MOCK = async (name, d) => {
     if (name === 'req') { const f = R[d.action]; return f ? f(d.data) : { ok: true, list: [] }; }
     if (name === 'admin') return { error: 'non simulé' };
+    window.__posts.push(name);
     return {};
   };
 };
@@ -57,15 +62,42 @@ const MOCK = () => {
   let n = 0; const fails = []; const check = (c, l) => { n++; if (!c) fails.push(l); console.log(`  ${c ? 'ok  ' : 'ÉCHEC'} ${l}`); };
 
   await post({ action: 'os', show: true, screen: 'login', computer: 'Accueil', name: 'Léa Martin' });
-  check(await page.isVisible('#lg'), 'écran d\'identification');
+  await page.waitForSelector('#bios div');
+  check(await page.isVisible('#bios'), 'démarrage du PC (écran BIOS)');
+  await page.screenshot({ path: path.join(out, '0_demarrage.png') });
+  await page.waitForSelector('.splash', { timeout: 4000 });
+  await page.screenshot({ path: path.join(out, '0b_logo.png') });
+  await page.waitForSelector('#lg', { timeout: 4000 });
+  check(await page.isVisible('#lg') && (await page.textContent('#lsTime')).match(/\d\d:\d\d/) !== null, 'écran de connexion (horloge, identifiant)');
   await page.screenshot({ path: path.join(out, '1_login.png') });
   await page.fill('#lg', 'LSPD-0009'); await page.fill('#pw', '123456'); await page.click('#go');
-  await page.waitForSelector('.desk');
-  check(await page.isVisible('#nav a[data-v="dossiers"]'), 'bureau et navigation');
-  check(!(await page.isVisible('#nav a[data-a="FSU"]')), 'section sans accès absente du menu');
+  await page.waitForSelector('.desktop');
+  check(await page.isVisible('[data-app="dossiers"]') && await page.isVisible('[data-app="mdt"]') && await page.isVisible('[data-app="k9"]'), 'bureau : icônes (dossiers, MDT police, unité cynophile)');
+  check(await page.isVisible('.taskbar') && (await page.textContent('#clock')).match(/\d\d:\d\d/) !== null, 'barre des tâches avec horloge');
   await page.waitForTimeout(200);
-  await page.screenshot({ path: path.join(out, '2_accueil.png') });
-  await page.click('#nav a[data-v="dossiers"]'); await page.waitForSelector('[data-d="7"]');
+  await page.screenshot({ path: path.join(out, '2_bureau.png') });
+  await page.click('#startBtn'); await page.waitForTimeout(150);
+  check(await page.isVisible('#startMenu'), 'menu Démarrer');
+  check(await page.$('#smList [data-arg="CID"]') !== null && await page.$('#smList [data-arg="GMU"]') !== null && await page.$('#smList [data-arg="FSU"]') === null, 'sections accessibles seulement (CID, GMU par grade de section ; pas FSU)');
+  check((await page.textContent('.sm-user')).includes('GMU · Analyste'), 'grade de section affiché sur la session');
+  await page.screenshot({ path: path.join(out, '2b_demarrer.png') });
+  await page.fill('#smQ', 'cyno'); await page.waitForTimeout(100);
+  check((await page.$$('#smList .sm-app')).length === 1, 'recherche dans le menu Démarrer');
+  await page.keyboard.press('Escape'); await page.waitForTimeout(100);
+  check(!(await page.isVisible('#startMenu')), 'Échap ferme le menu Démarrer');
+  await page.dblclick('[data-app="k9"]'); await page.waitForSelector('text=Centre K9 Mission Row'); await page.waitForTimeout(400);
+  check((await page.textContent('#winTitle')) === 'Unité cynophile' && (await page.textContent('#main')).includes('Rex'), 'fenêtre « Unité cynophile » (chiens, maîtres-chiens, centres)');
+  await page.screenshot({ path: path.join(out, '2c_k9.png') });
+  await page.click('[data-w="max"]'); check(await page.$('.win.max') !== null, 'agrandir la fenêtre');
+  await page.click('[data-w="min"]'); check(!(await page.isVisible('#win')), 'réduire dans la barre des tâches');
+  await page.click('#taskBtn'); check(await page.isVisible('#win'), 'rouvrir depuis la barre des tâches');
+  await page.click('[data-w="max"]');
+  await page.click('[data-w="min"]');
+  await page.dblclick('[data-app="mdt"]'); await page.waitForTimeout(150);
+  check((await page.evaluate(() => window.__posts)).includes('app'), 'icône MDT : ouvre la tablette de la police');
+  await page.dblclick('[data-app="sections"]'); await page.waitForSelector('.ftile');
+  check((await page.$$('.ftile')).length === 2, 'dossier « Mes sections »');
+  await page.dblclick('[data-app="dossiers"]'); await page.waitForSelector('[data-d="7"]'); await page.waitForTimeout(400);
   await page.screenshot({ path: path.join(out, '3_dossiers.png') });
   await page.click('[data-d="7"]'); await page.waitForSelector('.banner.ts');
   check(await page.isVisible('.banner.ts'), 'bandeau Top Secret');
@@ -73,7 +105,6 @@ const MOCK = () => {
   await page.screenshot({ path: path.join(out, '4_dossier_journal.png') });
   await page.click('.tabs [data-t="access"]'); await page.waitForSelector('#sh');
   await page.screenshot({ path: path.join(out, '5_dossier_acces.png') });
-  await page.click('#nav a[data-a="GMU"]').catch(() => {});
   await page.evaluate(() => OS.go('orgs')); await page.waitForSelector('[data-o="8"]');
   await page.evaluate(() => OS.go('gmap')); await page.waitForSelector('.zone');
   check(await page.isVisible('.zone.contested'), 'carte : zone contestée affichée');

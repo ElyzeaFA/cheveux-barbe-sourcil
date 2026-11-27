@@ -151,3 +151,12 @@ kbd { font: 700 11px var(--ely-font); padding: 2px 7px; border-radius: 6px; back
 #modal button { padding: 9px 16px; border-radius: 9px; border: 1px solid var(--line-hi); background: var(--panel-2); font-weight: 700; }
 #modal button.primary { background: linear-gradient(135deg, var(--accent), var(--accent-2)); border-color: transparent; color: #fff; }
 .empty { text-align: center; color: var(--muted); padding: 30px; }
+
+/* Police : adoption au centre cynophile seulement */
+.adopt-lock { max-width: 30rem; margin: 2.5rem auto; text-align: center; }
+.adopt-lock .ico { font-size: 2.6rem; }
+.adopt-lock h2 { margin: .6rem 0 .4rem; }
+.adopt-lock p { opacity: .8; line-height: 1.5; }
+.adopt-lock ul { list-style: none; margin-top: 1rem; text-align: left; display: inline-block; }
+.adopt-lock li { padding: .3rem 0; opacity: .65; }
+.adopt-lock li.ok { opacity: 1; color: #4ade80; }
