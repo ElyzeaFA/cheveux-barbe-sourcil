@@ -28,7 +28,7 @@ LspdConfig.Security = {
 LspdConfig.Admin = { perm = 'lspd_admin', ace = 'elyzea.lspd.admin', command = 'lspd_admin' }
 
 -- Ordinateurs : rayon par défaut, touche, et prise en compte des PC posés avec
--- l'éditeur d'admin_menu (props au rôle « police_pc », ressource noirx_police_laptop_prop)
+-- l'éditeur d'admin_menu (props au rôle « police_pc », « PC Police » dans l'éditeur)
 LspdConfig.Computers = { defaultRadius = 1.6, useEditorProps = true, key = 38 --[[E]] }
 
 -- ---------------------------------------------------------------------
@@ -71,6 +71,7 @@ LspdConfig.Caps = {
     { key = 'badge',        label = 'Générer la carte professionnelle et l\'insigne' },
     { key = 'grants',       label = 'Attribuer des autorisations individuelles' },
     { key = 'audit',        label = 'Consulter les journaux d\'accès sensibles' },
+    { key = 'sections_assign', label = 'Attribuer des sections (grades de section) aux agents de grade inférieur' },
 }
 
 local OFF = { 'complete', 'create' }

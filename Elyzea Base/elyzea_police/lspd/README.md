@@ -24,7 +24,7 @@ Ce qu'il utilise :
 | Menu admin | `admin_menu` (permission `lspd_admin`) |
 | Dispatch | alertes et unités d'`elyzea_police` |
 | K-9 | dossier `k9/` de la même ressource (centre cynophile : formation « Maître-chien (K-9) » exigée, application « Unité cynophile » du PC) |
-| PC posés avec l'éditeur | props au rôle `police_pc` (`noirx_police_laptop_prop`) repris comme ordinateurs |
+| PC posés avec l'éditeur | props au rôle `police_pc` (« PC Police » dans l'éditeur) repris comme ordinateurs |
 
 ## Installation
 1. Rien à ajouter dans `server.cfg` : il démarre avec `ensure elyzea_police`. **Si tu avais l'ancienne ressource `elyzea_lspd`, supprime son dossier et sa ligne `ensure elyzea_lspd`** (sinon le système tournerait deux fois). Les données (`lspd_*`) sont gardées. `ensure screencapture` doit être actif (photos).
@@ -48,7 +48,8 @@ Ce qu'il utilise :
   - **Unité cynophile** (chiens, maîtres-chiens formés, centres) ;
   - **Mes sections** (dossier) et chaque section accessible ;
   - effectifs, formations, pellicule, mon compte, journaux.
-- L'ancien prop « PC Police / NOIR X » (`noirx_police_laptop_prop`, jamais terminé) est remplacé : ses fonctions (unités en service, rapports) sont dans ce PC.
+- L'ancienne ressource « PC Police / NOIR X » (`noirx_police_laptop_prop`, jamais terminée) est **supprimée** : ses fonctions (unités en service, rapports) sont dans ce PC,
+  et les PC posés dans l'éditeur d'admin_menu (Props › PC Police) sont des ordinateurs LSPD. `/lspd_admin` a le même style que l'ordinateur (l'ancienne interface est retirée).
   **Aucun module NOIR X n'est branché sur le PC de la police.**
 
 ## Grades de section
@@ -57,9 +58,15 @@ Ce qu'il utilise :
 - Un agent peut avoir **un grade dans plusieurs sections**, en plus de son grade de police et de son affectation principale.
 - **Avoir un grade de section = voir cette section sur son ordinateur** (menu Démarrer, dossier « Mes sections »), avec l'accès du grade :
   consultation, compléter / modifier, ou créer. Un grade **responsable** gère la section (comme un chef de section).
-- **Attribution** : staff (`/lspd_admin` › Grades de section › Attribuer), direction (capacité « accès global »), ou **le responsable de la section**
-  depuis la page de la section, pour les grades **inférieurs au sien** (jamais sur lui-même). Chaque changement est historisé (carrière, journal)
-  et l'agent est prévenu ; son ordinateur se met à jour tout de suite.
+- **Attribution, tout sur l'ordinateur** › application **« Gestion des sections »** :
+  - le **Commissaire** (le plus haut grade de police de l'agence, ex. Chef de la police ou Commissaire) : choisit un agent, coche **une ou plusieurs
+    sections** avec le grade voulu dans chacune, enregistre en une fois ; il gère aussi les **grades de chaque section** (créer, renommer, supprimer) ;
+  - onglet **« Qui peut attribuer »** (Commissaire seulement) : il choisit, grade de police par grade, qui peut attribuer des sections
+    (capacité `sections_assign`) ; ces grades attribuent des sections aux agents de **grade de police inférieur** au leur ;
+  - la direction (capacité « accès global ») a toujours ce droit ;
+  - **le responsable d'une section** attribue, depuis la page de la section, les grades de sa section **inférieurs au sien**.
+  Jamais sur soi-même. Chaque changement est historisé (carrière, journal), l'agent est prévenu et son ordinateur se met à jour tout de suite.
+- Le staff peut aussi tout faire dans `/lspd_admin` › Grades de section (même apparence que l'ordinateur).
 
 ## Fonctionnement
 - **Comptes** : à l'entrée au LSPD, compte créé et identifiants (`LSPD-0472` + code temporaire) envoyés sur le téléphone de service. Changement de code obligatoire à la première connexion. Seule une empreinte SHA-256 salée est gardée. Un personnage ne peut ouvrir que son propre compte. Blocage 5 min après 5 erreurs, verrouillage après 5 min d'inactivité, déconnexion après 20 min, tout journalisé. Réinitialisation par un supérieur habilité (nouveau code sur le téléphone).
@@ -103,8 +110,8 @@ exports.elyzea_police:IsBadgeValid(serial)
 ```
 
 ## Tests hors jeu
-- `python3 lspd/tests/run_lspd_sim.py <socket MariaDB>` : vrais fichiers serveur sur une vraie base, critères du §17, puis redémarrage (125 vérifications, grades de section compris).
-- `NODE_PATH=$(npm root -g) node lspd/tests/ui_lspd.cjs` : le PC dans Chromium : démarrage, connexion, bureau, menu Démarrer, fenêtres, applications (20 vérifications).
+- `python3 lspd/tests/run_lspd_sim.py <socket MariaDB>` : vrais fichiers serveur sur une vraie base, critères du §17, puis redémarrage (141 vérifications, grades de section et gestion par le Commissaire compris).
+- `NODE_PATH=$(npm root -g) node lspd/tests/ui_lspd.cjs` : le PC dans Chromium : démarrage, connexion, bureau, menu Démarrer, fenêtres, applications, gestion des sections, administration (25 vérifications).
 - `NODE_PATH=$(npm root -g) node lspd/tests/ui_bridge.cjs` : l'interface LSPD dans la page de la police (cadre, souris, veille pendant le MDT, requêtes `lspd_…`), 13 vérifications.
 
 ## Limites connues

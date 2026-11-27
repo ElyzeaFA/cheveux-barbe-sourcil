@@ -116,7 +116,7 @@ exports('SetCuffed', function(target, on, byName)
 end)
 exports('IsCuffed', function(target) return P.Cuffed[tonumber(target) or -1] ~= nil end)
 
--- Unités en service (PC Police : noirx_police_laptop_prop) : nom, matricule, grade, statut, position
+-- Unités en service (ordinateur LSPD, dispatch) : nom, matricule, grade, statut, position
 exports('GetOnDutyUnits', function()
     local out = {}
     for _, src in ipairs(P.CopsOnDuty()) do

@@ -18,10 +18,15 @@ const ADMIN = {
   frame() {
     const tabs = [['grades', '🎖️', 'Grades et droits'], ['sections', '🏛️', 'Sections'], ['secgrades', '🎗️', 'Grades de section'], ['members', '👮', 'Agents et comptes'], ['grants', '🔑', 'Autorisations'],
       ['computers', '🖥️', 'Ordinateurs'], ['contents', '🧩', 'Contenus'], ['logs', '📜', 'Historiques'], ['backups', '💾', 'Sauvegardes']];
-    $('#screen').innerHTML = `<div class="desk"><div class="top"><div class="brand">${SEAL.replace('class="seal"', '')}<div>LSPD<small>Administration du système</small></div></div><span class="sp"></span>
-      <span class="chip">Staff · <b>/lspd_admin</b></span><button class="ib" id="cl">✕</button></div>
-      <nav class="nav" id="nav"><div class="grp">Configuration</div>${tabs.map(([k, i, l]) => `<a data-v="${k}"><span>${i}</span>${esc(l)}</a>`).join('')}</nav><main id="main"></main></div>`;
+    // Même apparence que l'ordinateur : fond LSPD, fenêtre « Administration », barre des tâches
+    $('#screen').innerHTML = `<div class="desktop"><div class="wall"></div>
+      <div class="win max adm-win"><div class="win-bar"><span class="win-ico">🛠️</span><b>Administration du système LSPD</b><span class="muted small" style="margin-left:8px">Staff · /lspd_admin</span><span class="sp"></span>
+        <button data-w="close" class="x" id="cl" title="Fermer">✕</button></div>
+        <div class="adm-body"><nav class="adm-side" id="nav"><div class="grp">Configuration</div>${tabs.map(([k, i, l]) => `<a data-v="${k}"><span>${i}</span>${esc(l)}</a>`).join('')}</nav><main id="main"></main></div></div>
+      <div class="taskbar"><button class="start" title="LSPD-OS">${SEAL.replace('class="seal"', '')}</button><div class="tasks"><button class="task on"><span>🛠️</span>Administration</button></div><span class="sp"></span>
+        <div class="tray"><span class="net">📶 MDT</span><div class="clock" id="clock"></div></div></div></div>`;
     $('#cl').onclick = () => ADMIN.hide();
+    OS.tick();
     $$('#nav a').forEach((a) => (a.onclick = () => ADMIN.go(a.dataset.v)));
     ADMIN.go(ADMIN.tab);
   },

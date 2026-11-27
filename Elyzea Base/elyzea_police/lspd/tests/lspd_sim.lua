@@ -390,6 +390,27 @@ if PHASE == 1 then
     check(admin(10, 'secGradeSave', { section = 'SWAT', name = 'Tireur d\'élite', rank = 4, access = 3 }).ok and gid('SWAT', 'Tireur d\'élite') ~= nil, 'staff : nouveau grade de section')
     check(admin(10, 'secGradeDelete', { id = gid('CID', 'Chef du CID') }).error ~= nil, 'grade porté par un agent : suppression refusée')
 
+    -- Le Commissaire (plus haut grade) gère les sections sur l'ordinateur et choisit qui peut en attribuer
+    local function A(name, d, cid) return L.A[name].fn(nil, d or {}, L.Ctx(cid)) end
+    check(L.IsTopGrade(L.Ctx('H1')) and not L.IsTopGrade(L.Ctx('K1')), 'plus haut grade de police reconnu (Chef de la police)')
+    check(L.PublicCtx(L.Ctx('H1')).secManage and L.PublicCtx(L.Ctx('H1')).secTop, 'ordinateur du Commissaire : application « Gestion des sections »')
+    check(A('secAdmin', {}, 'C1').error ~= nil and not L.PublicCtx(L.Ctx('C1')).secManage, 'Capitaine non autorisé : pas de gestion des sections')
+    local sa = A('secAdmin', {}, 'H1')
+    check(sa.top and #sa.agents >= 8 and sa.rights and #sa.rights == 14, 'Commissaire : agents, sections, droits des 14 grades')
+    local r = A('secAssignMany', { cid = 'O1', grades = { CID = 0, GMU = gid('GMU', 'Analyste'), SWAT = gid('SWAT', 'Opérateur') } }, 'H1')
+    check(r.ok and Rules.SectionLevel(L.Ctx('O1'), 'GMU') >= 1 and Rules.SectionLevel(L.Ctx('O1'), 'SWAT') >= 1, 'Commissaire : plusieurs sections d\'un coup (GMU, SWAT)')
+    check(not Rules.IsHead(L.Ctx('O1'), 'CID'), 'et retire une section dans le même enregistrement (CID)')
+    check(A('secAssignMany', { cid = 'H1', grades = { PD = gid('PD', 'Patrouilleur') } }, 'H1').error ~= nil, 'jamais sur soi-même')
+    local capId = G(10).id
+    check(A('secRight', { gradeId = capId, on = true }, 'C1').error ~= nil, 'seul le Commissaire choisit les grades autorisés')
+    check(A('secRight', { gradeId = G(14).id, on = false }, 'H1').error ~= nil, 'le plus haut grade garde toujours ce droit')
+    check(A('secRight', { gradeId = capId, on = true }, 'H1').ok and L.Ctx('C1').caps.sections_assign, 'Commissaire : autorise le grade Capitaine')
+    check(L.PublicCtx(L.Ctx('C1')).secManage and not L.PublicCtx(L.Ctx('C1')).secTop, 'Capitaine : gestion des sections (sans les droits)')
+    check(A('secAssignMany', { cid = 'S1', grades = { NU = gid('NU', 'Enquêteur stupéfiants') } }, 'C1').ok and Rules.SectionLevel(L.Ctx('S1'), 'NU') == 3, 'Capitaine autorisé : attribue une section à un grade inférieur')
+    check(A('secAssignMany', { cid = 'K1', grades = { NU = gid('NU', 'Enquêteur stupéfiants') } }, 'C1').error ~= nil, 'mais pas à un grade de police supérieur (Commandant)')
+    check(A('secAdmin', {}, 'C1').rights == nil, 'Capitaine : ne voit pas l\'onglet des droits')
+    check(A('secRight', { gradeId = capId, on = false }, 'H1').ok and not L.Ctx('C1').caps.sections_assign, 'Commissaire : retire le droit')
+
     -- Sauvegarde / restauration de configuration
     check(admin(10, 'snapshot', { label = 'Test' }).ok, 'sauvegarde de configuration')
     admin(10, 'setting', { key = 'alcohol', value = { legal = 0.2, offence = 0.4 } })
@@ -402,7 +423,8 @@ else
     local s = L.Setting('test_state')
     check(GlobalState.lspdComputers and #GlobalState.lspdComputers == 3, 'ordinateurs conservés après redémarrage')
     check(L.Agent('L1').section == 'CID' and L.Agent('L2').section == 'GMU', 'affectations conservées')
-    check(Rules.IsHead(L.Ctx('O1'), 'CID') and Rules.SectionLevel(L.Ctx('S1'), 'CID') == 2, 'grades de section conservés après redémarrage')
+    check(Rules.SectionLevel(L.Ctx('O1'), 'GMU') >= 1 and Rules.SectionLevel(L.Ctx('O1'), 'SWAT') >= 1 and Rules.SectionLevel(L.Ctx('S1'), 'NU') == 3, 'grades de section conservés après redémarrage (plusieurs sections)')
+    check(not L.Ctx('C1').caps.sections_assign and L.IsTopGrade(L.Ctx('H1')), 'droits « attribuer des sections » conservés')
     CODES.L1, CODES.L2, CODES.K1 = 'CodeL1', 'CodeL2', 'CodeK1'
     check(connect(4, 'L1').ok, 'connexion avec le code choisi avant le redémarrage')
     connect(5, 'L2')

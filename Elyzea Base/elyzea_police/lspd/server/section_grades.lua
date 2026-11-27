@@ -63,6 +63,28 @@ function L.AgentSectionGrades(cid)
     return out
 end
 
+-- ---------------------------------------------------------------------
+-- Qui gère les sections sur l'ordinateur
+--  · le Commissaire = le plus haut grade de police de son agence : tout, y compris choisir
+--    quels grades peuvent attribuer des sections (capacité « sections_assign ») ;
+--  · les grades qu'il autorise (et la direction, capacité « global ») : attribuer des sections
+--    aux agents de grade de police inférieur ;
+--  · le responsable d'une section : les grades inférieurs au sien dans sa section.
+-- ---------------------------------------------------------------------
+function L.TopPoliceLevel(job)
+    local top = 0
+    for _, g in ipairs(L.Grades()) do if (not job or g.job == job) and (tonumber(g.level) or 0) > top then top = tonumber(g.level) or 0 end end
+    return top
+end
+function L.IsTopGrade(ctx)
+    if not ctx or not ctx.emp then return false end
+    local top = L.TopPoliceLevel(ctx.emp.job)
+    return top > 0 and (tonumber(ctx.level) or 0) >= top
+end
+function L.CanAssignSections(ctx)
+    return ctx ~= nil and (L.IsTopGrade(ctx) or ctx.caps.global == true or ctx.caps.sections_assign == true)
+end
+
 -- Attribuer / retirer (gradeId nil) un grade de section. actor = ctx d'agent, ou { staff = true, name }
 function L.SetSectionGrade(actor, cid, sec, gradeId)
     if not L.Emp(cid) then return false, 'Agent introuvable.' end
@@ -71,12 +93,20 @@ function L.SetSectionGrade(actor, cid, sec, gradeId)
     if gradeId and (not g or g.section ~= sec) then return false, 'Grade de section introuvable.' end
     local curId = (L.agentSecGrades[cid] or {})[sec]
     local cur = curId and L.secGrades[curId]
-    if not actor.staff and not (actor.caps and actor.caps.global) then
+    if not actor.staff then
         if actor.cid == cid then return false, 'Vous ne pouvez pas modifier votre propre grade de section.' end
-        local mine = actor.secGrades and actor.secGrades[sec]
-        if not (mine and mine.head) then return false, 'Réservé au responsable de la section (ou à la direction).' end
-        if g and g.rank >= mine.rank then return false, 'Vous ne pouvez attribuer qu\'un grade inférieur au vôtre.' end
-        if cur and cur.rank >= mine.rank then return false, 'Cet agent a un grade de section égal ou supérieur au vôtre.' end
+        if L.CanAssignSections(actor) then
+            -- Commissaire (plus haut grade) : tout le monde ; grades autorisés : agents de grade de police inférieur
+            local t = L.Emp(cid)
+            if not L.IsTopGrade(actor) and t and (tonumber(t.level) or 0) >= (tonumber(actor.level) or 0) then
+                return false, 'Cet agent a un grade de police égal ou supérieur au vôtre.'
+            end
+        else
+            local mine = actor.secGrades and actor.secGrades[sec]
+            if not (mine and mine.head) then return false, 'Réservé au Commissaire, aux grades autorisés par lui, ou au responsable de la section.' end
+            if g and g.rank >= mine.rank then return false, 'Vous ne pouvez attribuer qu\'un grade inférieur au vôtre.' end
+            if cur and cur.rank >= mine.rank then return false, 'Cet agent a un grade de section égal ou supérieur au vôtre.' end
+        end
     end
     if (cur and cur.id) == (g and g.id) then return false, 'Aucun changement.' end
     if g then
@@ -105,12 +135,87 @@ L.A.secGrades = { fn = function(_, d, ctx)
     local sec = L.Clean(d.section, 16)
     if Rules.SectionLevel(ctx, sec) < 1 then return { error = 'Vous n\'avez pas accès à cette section.' } end
     local mine = ctx.secGrades and ctx.secGrades[sec]
-    return { grades = L.SectionGradeList(sec), canAssign = ctx.caps.global or (mine and mine.head) or false, myRank = ctx.caps.global and 999 or (mine and mine.rank or 0) }
+    local manage = L.CanAssignSections(ctx)
+    return { grades = L.SectionGradeList(sec), canAssign = manage or (mine and mine.head) or false, myRank = manage and 999 or (mine and mine.rank or 0) }
 end }
 L.A.secAssign = { fn = function(_, d, ctx)
     local ok, msg = L.SetSectionGrade(ctx, L.Clean(d.cid, 50), L.Clean(d.section, 16), d.gradeId and tonumber(d.gradeId) or nil)
     if not ok then return { error = msg } end
     return { ok = true, message = msg }
+end }
+
+-- ---------------------------------------------------------------------
+-- Ordinateur › « Gestion des sections » (Commissaire et grades qu'il autorise)
+-- ---------------------------------------------------------------------
+local function GuardManage(ctx)
+    if not L.CanAssignSections(ctx) then return 'Réservé au Commissaire et aux grades qu\'il autorise à attribuer des sections.' end
+end
+
+L.A.secAdmin = { fn = function(_, _, ctx)
+    local why = GuardManage(ctx)
+    if why then return { error = why } end
+    local top = L.IsTopGrade(ctx)
+    local agents = {}
+    for _, e in ipairs(L.Employees()) do
+        local secs = {}
+        for sec, gid in pairs(L.agentSecGrades[e.cid] or {}) do secs[sec] = gid end
+        agents[#agents + 1] = { cid = e.cid, name = e.name, matricule = e.matricule, grade = e.grade, level = tonumber(e.level) or 0, secGrades = secs,
+            section = L.Agent(e.cid).section, online = L.SrcOf(e.cid) ~= nil, self = e.cid == ctx.cid,
+            locked = e.cid == ctx.cid or (not top and (tonumber(e.level) or 0) >= (tonumber(ctx.level) or 0)) }
+    end
+    table.sort(agents, function(a, b) if a.level ~= b.level then return a.level > b.level end return a.name < b.name end)
+    local rights
+    if top then
+        rights = {}
+        for _, g in ipairs(L.Grades()) do
+            if g.job == ctx.emp.job then
+                local r = L.Rule(g.id)
+                rights[#rights + 1] = { id = g.id, name = g.name, level = tonumber(g.level) or 0, on = r.caps.sections_assign == true or r.caps.global == true,
+                    global = r.caps.global == true, top = (tonumber(g.level) or 0) >= L.TopPoliceLevel(g.job) }
+            end
+        end
+        table.sort(rights, function(a, b) return a.level > b.level end)
+    end
+    return { sections = L.SectionList(), grades = L.SectionGradeList(), agents = agents, top = top, rights = rights }
+end }
+
+-- Plusieurs sections d'un coup : grades = { [section] = gradeId | 0 (retirer) }
+L.A.secAssignMany = { fn = function(_, d, ctx)
+    local why = GuardManage(ctx)
+    if why then return { error = why } end
+    local cid = L.Clean(d.cid, 50)
+    if type(d.grades) ~= 'table' then return { error = 'Rien à enregistrer.' } end
+    local done, errs = 0, {}
+    for sec, gid in pairs(d.grades) do
+        sec = L.Clean(sec, 16)
+        local want = tonumber(gid) or 0
+        local cur = (L.agentSecGrades[cid] or {})[sec]
+        if L.sections[sec] and (cur or 0) ~= want then
+            local ok, msg = L.SetSectionGrade(ctx, cid, sec, want > 0 and want or nil)
+            if ok then done = done + 1 else errs[#errs + 1] = sec .. ' : ' .. tostring(msg) end
+        end
+    end
+    if done == 0 and #errs > 0 then return { error = table.concat(errs, ' · ') } end
+    if done == 0 then return { ok = true, message = 'Aucun changement.' } end
+    return { ok = true, message = ('%d section(s) mise(s) à jour.%s'):format(done, #errs > 0 and (' Refusé : ' .. table.concat(errs, ' · ')) or '') }
+end }
+
+-- Le Commissaire choisit quels grades de police peuvent attribuer des sections
+L.A.secRight = { fn = function(_, d, ctx)
+    if not L.IsTopGrade(ctx) then return { error = 'Réservé au Commissaire (plus haut grade de la police).' } end
+    local g = L.GradeById(d.gradeId)
+    if not g or g.job ~= ctx.emp.job then return { error = 'Grade introuvable.' } end
+    if (tonumber(g.level) or 0) >= L.TopPoliceLevel(g.job) then return { error = 'Le plus haut grade a toujours ce droit.' } end
+    local r = L.Rule(g.id)
+    local caps = {}
+    for k in pairs(r.caps) do caps[k] = true end
+    caps.sections_assign = d.on == true or nil
+    L.SaveRule(g.id, r.tier, caps)
+    L.Audit(ctx, 'Droit : attribuer des sections', 'grade', g.id, ('%s : %s'):format(g.name, d.on and 'autorisé' or 'retiré'), true)
+    for _, e in ipairs(L.Employees()) do
+        if tonumber(e.gradeId) == tonumber(g.id) then local s = L.SrcOf(e.cid) if s then TriggerClientEvent('elyzea_lspd:client:refresh', s) end end
+    end
+    return { ok = true, message = ('%s : %s.'):format(g.name, d.on and 'peut attribuer des sections' or 'ne peut plus attribuer de sections') }
 end }
 
 -- ---------------------------------------------------------------------
@@ -159,4 +264,14 @@ A.secAssign = { fn = function(src, d)
     local ok, msg = L.SetSectionGrade(Staff(src), L.Clean(d.cid, 50), L.Clean(d.section, 16), d.gradeId and tonumber(d.gradeId) or nil)
     if not ok then return { error = msg } end
     return { ok = true, message = msg }
+end }
+
+-- Le Commissaire gère aussi les grades de chaque section depuis l'ordinateur (mêmes règles que le staff)
+L.A.secGradeSave = { fn = function(src, d, ctx)
+    if not L.IsTopGrade(ctx) then return { error = 'Réservé au Commissaire (plus haut grade de la police).' } end
+    return A.secGradeSave.fn(src, d)
+end }
+L.A.secGradeDelete = { fn = function(src, d, ctx)
+    if not L.IsTopGrade(ctx) then return { error = 'Réservé au Commissaire (plus haut grade de la police).' } end
+    return A.secGradeDelete.fn(src, d)
 end }

@@ -200,7 +200,7 @@ def('editor_save_prop', 'editor_props', function(src, d)
     else
         r = { id = nextId(Data.props), model = model, x = x, y = y, z = z, h = h }
         -- Props avec un rôle, lus par d'autres ressources (GetPropsByRole) :
-        --   police_pc : PC Police (noirx_police_laptop_prop) · cake_oven / cake_prep : four et plan de travail à gâteaux (elyzea_drogues, E pour cuisiner)
+        --   police_pc : PC Police (ordinateur LSPD d'elyzea_police) · cake_oven / cake_prep : four et plan de travail à gâteaux (elyzea_drogues, E pour cuisiner)
         local ROLES = { police_pc = true, cake_oven = true, cake_prep = true }
         if ROLES[d.role] then r.role = d.role end
         r.rx, r.ry = tilt(d)
@@ -2634,7 +2634,7 @@ exports('GetBusinessDoors', function(unit)
     return out
 end)
 
--- Props ayant un rôle (ex. 'police_pc' : PC Police de noirx_police_laptop_prop), lus par d'autres ressources
+-- Props ayant un rôle (ex. 'police_pc' : ordinateurs LSPD d'elyzea_police), lus par d'autres ressources
 exports('GetPropsByRole', function(role)
     local out = {}
     for _, r in ipairs(Data.props) do

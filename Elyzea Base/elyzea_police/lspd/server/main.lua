@@ -375,7 +375,8 @@ function L.PublicCtx(ctx)
     local caps = {}
     for k in pairs(ctx.caps) do caps[k] = true end
     return { cid = ctx.cid, name = ctx.name, matricule = ctx.matricule, grade = ctx.grade, level = ctx.level, tier = ctx.tier, section = ctx.section,
-        role = ctx.role, func = L.Agent(ctx.cid).func, caps = caps, tools = tools, sections = secs, secGrades = ctx.secGrades or {} }
+        role = ctx.role, func = L.Agent(ctx.cid).func, caps = caps, tools = tools, sections = secs, secGrades = ctx.secGrades or {},
+        secManage = L.CanAssignSections and L.CanAssignSections(ctx) or false, secTop = L.IsTopGrade and L.IsTopGrade(ctx) or false }
 end
 
 -- ---------------------------------------------------------------------

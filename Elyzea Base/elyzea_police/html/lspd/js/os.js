@@ -146,6 +146,7 @@ const OS = {
     if (t.dispatch >= 1) add('dispatch', '📡', 'Dispatch', 'Général');
     add('mdt', '📟', 'MDT Police', 'Police', { hint: 'Rapports, recherchés, carte, direction, finances' });
     add('k9', '🐕', 'Unité cynophile', 'Police');
+    if (me.secManage) add('secadmin', '🏛️', 'Gestion des sections', 'Police', { hint: me.secTop ? 'Attribuer, droits des grades, grades des sections' : 'Attribuer des sections aux agents' });
     add('sections', '📁', 'Mes sections', 'Sections');
     for (const s of S.cfg.sections || []) {
       if (s.enabled && (me.sections[s.key] || 0) >= 1) add('section', s.icon || '🏛️', `${s.key} · ${s.label}`, 'Sections', { arg: s.key, color: s.color, short: s.key, inStart: true });

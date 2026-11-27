@@ -20,7 +20,7 @@ const MOCK = () => {
     evidenceTypes: ['Douille'], analyses: [{ key: 'balistique', label: 'Balistique', game: 'match' }], reagents: ['Marquis', 'Mecke'], substances: [{ key: 'cocaine', label: 'Cocaïne', colors: ['#ccc', '#ccc'] }],
     trainings: [], operationKinds: ['Opération tactique'], offenses: [], map: { image: 'about:blank', minX: -5661.2, maxX: 6694.0, minY: -4058.5, maxY: 8429.3 }, minigames: {}, xpLevels: [0, 100, 250, 500], idleLock: 5, idleLogout: 20 };
   const me = { cid: 'L1', name: 'Léa Martin', matricule: 'LSPD-009', grade: 'Lieutenant', level: 9, tier: 'lieutenant', section: 'CID', role: 'membre', caps: { complete: true, create: true, ts_create: true, staff_view: true, badge: true },
-    tools: { citizens: 3, vehicles: 3, evidence: 3, reports: 3, dispatch: 2, training: 1 }, sections: { CID: 3, GMU: 1 }, secGrades: { GMU: { id: 9, name: 'Analyste', rank: 1, access: 1, head: false } } };
+    tools: { citizens: 3, vehicles: 3, evidence: 3, reports: 3, dispatch: 2, training: 1 }, sections: { CID: 3, GMU: 1 }, secGrades: { GMU: { id: 9, name: 'Analyste', rank: 1, access: 1, head: false } }, secManage: true, secTop: true };
   const dossier = { id: 7, ref: 'CID-2026-00007', section: 'CID', category: 'Homicide', classification: 'top_secret', title: 'Opération Corbeau', summary: 'Soupçon de taupe au sein du LSPD.\nInformations à ne pas diffuser.',
     status: 'ouvert', creatorName: 'Léa Martin', t: now - 86400, u: now, level: 4, canClassifyTs: true, people: [{ id: 1, citizenid: 'Z1', name: 'Zoé Durand', role: 'suspect', notes: 'Vue sur les lieux' }], vehicles: [],
     entries: [{ id: 1, kind: 'evenement', title: 'Appel anonyme', body: 'Signalement d\'une transaction à Grove Street.', event_at: '2026-11-20 22:10', author_name: 'Léa Martin', t: now - 7000, attachments: [] },
@@ -41,10 +41,18 @@ const MOCK = () => {
       trained: [{ name: 'Léa Martin', matricule: 'LSPD-009', grade: 'Lieutenant', hasDog: true }, { name: 'Luc Bernard', matricule: 'LSPD-010', grade: 'Lieutenant', hasDog: false }],
       centers: [{ name: 'Centre K9 Mission Row', x: 440, y: -980 }], training: 'k9' }),
   };
+  const sgr = [{ id: 1, section: 'CID', name: 'Inspecteur', rank: 1, access: 3, head: false }, { id: 2, section: 'CID', name: 'Chef du CID', rank: 2, access: 3, head: true },
+    { id: 9, section: 'GMU', name: 'Analyste', rank: 1, access: 1, head: false }, { id: 5, section: 'PD', name: 'Patrouilleur', rank: 1, access: 2, head: false }];
+  R.secAdmin = () => ({ top: true, sections, grades: sgr,
+    agents: [{ cid: 'O1', name: 'Omar Diallo', matricule: 'LSPD-003', grade: 'Officier I', level: 3, secGrades: { CID: 1 }, section: 'PD', online: true, locked: false },
+      { cid: 'L1', name: 'Léa Martin', matricule: 'LSPD-009', grade: 'Lieutenant', level: 9, secGrades: {}, section: 'CID', online: true, locked: true, self: true }],
+    rights: [{ id: 14, name: 'Chef de la police', level: 14, on: true, top: true }, { id: 10, name: 'Capitaine', level: 10, on: false }, { id: 9, name: 'Lieutenant', level: 9, on: false }] });
+  R.secAssignMany = (d) => { window.__assign = d; return { ok: true, message: '2 section(s) mise(s) à jour.' }; };
+  R.secRight = (d) => { window.__right = d; return { ok: true, message: 'ok' }; };
   window.__posts = [];
   window.__LSPD_MOCK = async (name, d) => {
     if (name === 'req') { const f = R[d.action]; return f ? f(d.data) : { ok: true, list: [] }; }
-    if (name === 'admin') return { error: 'non simulé' };
+    if (name === 'admin') return d.action === 'overview' ? { grades: [], sections, computers: [], settings: {}, counts: {}, caps: [], tiers: [], tools: [], map: cfg.map, jobs: ['police'] } : { list: [] };
     window.__posts.push(name);
     return {};
   };
@@ -95,6 +103,22 @@ const MOCK = () => {
   await page.click('[data-w="min"]');
   await page.dblclick('[data-app="mdt"]'); await page.waitForTimeout(150);
   check((await page.evaluate(() => window.__posts)).includes('app'), 'icône MDT : ouvre la tablette de la police');
+  await page.dblclick('[data-app="secadmin"]'); await page.waitForSelector('.sa-agent');
+  check((await page.textContent('#winTitle')) === 'Gestion des sections' && (await page.$$('[data-sat]')).length === 3, 'Commissaire : « Gestion des sections » (attribuer, droits, grades)');
+  await page.click('.sa-agent[data-cid="O1"]'); await page.waitForSelector('[data-sec="GMU"]');
+  await page.selectOption('[data-sec="GMU"]', '9'); await page.selectOption('[data-sec="PD"]', '5');
+  await page.screenshot({ path: path.join(out, '2d_gestion_sections.png') });
+  await page.click('#saSave'); await page.waitForTimeout(300);
+  const asg = await page.evaluate(() => window.__assign);
+  check(asg && asg.cid === 'O1' && asg.grades.GMU === 9 && asg.grades.PD === 5 && asg.grades.CID === 1, 'plusieurs sections enregistrées d\'un coup pour un agent');
+  await page.click('.sa-agent[data-cid="L1"]'); await page.waitForTimeout(150);
+  check((await page.textContent('#saEdit')).includes('vos propres sections'), 'ses propres sections : non modifiables');
+  await page.click('[data-sat="rights"]'); await page.waitForSelector('[data-right="10"]', { state: 'attached' });
+  await page.click('[data-right="10"] + span'); await page.waitForTimeout(200);
+  const rg = await page.evaluate(() => window.__right);
+  check(rg && rg.gradeId === 10 && rg.on === true, 'Commissaire : autorise un grade à attribuer des sections');
+  await page.screenshot({ path: path.join(out, '2e_droits.png') });
+  await page.click('[data-w="min"]');
   await page.dblclick('[data-app="sections"]'); await page.waitForSelector('.ftile');
   check((await page.$$('.ftile')).length === 2, 'dossier « Mes sections »');
   await page.dblclick('[data-app="dossiers"]'); await page.waitForSelector('[data-d="7"]'); await page.waitForTimeout(400);
@@ -120,6 +144,9 @@ const MOCK = () => {
   await post({ action: 'overlay', name: 'card', data: { valid: true, status: 'Valide', meta: { kind: 'badge', serial: 'LSPD-B-118204', matricule: 'LSPD-009', grade: 'Lieutenant' } } });
   await page.waitForSelector('.badge3d');
   await page.screenshot({ path: path.join(out, '8_insigne.png') });
+  await post({ action: 'admin' }); await page.waitForSelector('.adm-win');
+  check(await page.$('.desk') === null && await page.isVisible('.adm-win .adm-side') && await page.isVisible('.taskbar'), '/lspd_admin : même style que l\'ordinateur (plus d\'ancienne interface)');
+  await page.screenshot({ path: path.join(out, '9_admin.png') });
   check(errors.length === 0, 'aucune erreur JavaScript' + (errors.length ? ' : ' + errors.join(' | ') : ''));
   await browser.close();
   console.log(`\n${n - fails.length}/${n} vérifications`);

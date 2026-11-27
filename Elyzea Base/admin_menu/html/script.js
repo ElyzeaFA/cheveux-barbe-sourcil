@@ -1126,8 +1126,8 @@ function edProps() {
         </div>
         </div>
 
-        <div class="section"><h2>💻 PC Police / NOIR X (${ed.props.filter((r) => r.role === 'police_pc').length})</h2>
-        <p class="hint">Terminal posé sur la map : les policiers en service l'ouvrent avec <span class="keycap">E</span> (ressource noirx_police_laptop_prop). Placement, rotation et déplacement comme un prop normal ; sauvegardé et remis après un redémarrage.</p>
+        <div class="section"><h2>💻 PC Police · ordinateur LSPD (${ed.props.filter((r) => r.role === 'police_pc').length})</h2>
+        <p class="hint">Terminal posé sur la map : les policiers en service l'ouvrent avec <span class="keycap">E</span> : c'est un ordinateur LSPD (elyzea_police). Placement, rotation et déplacement comme un prop normal ; sauvegardé et remis après un redémarrage.</p>
         <div class="btn-row"><button class="btn primary" data-ed="place_prop" data-model="prop_laptop_01a" data-role="police_pc">💻 Placer un PC Police</button></div>
         ${ed.props.filter((r) => r.role === 'police_pc').map((r) => `<div class="inline" style="margin-top:6px"><span>💻 <b>PC Police</b> <span class="muted">#${r.id} · ${esc(r.model)}</span></span>
             <span class="btn-row" style="margin:0"><button class="btn" data-ed="move" data-kind="prop" data-id="${r.id}">Déplacer / tourner</button>
