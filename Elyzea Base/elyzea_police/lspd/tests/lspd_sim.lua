@@ -37,7 +37,7 @@ function TriggerEvent(n, ...) for _, f in ipairs(HANDLERS[n] or {}) do f(...) en
 function TriggerClientEvent(n, s, ...) CLIENT[#CLIENT + 1] = { n = n, s = s, a = { ... } } end
 function RegisterCommand() end
 function GetResourceState() return 'started' end
-function GetCurrentResourceName() return 'elyzea_lspd' end
+function GetCurrentResourceName() return 'elyzea_police' end
 function IsPlayerAceAllowed(s, ace) return tonumber(s) == 10 end
 function SetEntityCoords() end
 Ely = { callback = { register = function(n, fn) CB[n] = fn end } }
@@ -140,7 +140,12 @@ if PHASE == 2 then
     if s.newcomer then emp('N1', 1, 'LSPD-020') end
 end
 
--- ---------------- Chargement des vrais fichiers ----------------
+-- Pont police (server/lspd.lua remplit PoliceLspd dans la même ressource) : ici, les fonctions imitées ci-dessus
+do
+    local PX = exports.elyzea_police
+    PoliceLspd = setmetatable({}, { __index = function(_, k) local f = PX[k] return f and function(...) return f(PX, ...) end or nil end })
+end
+-- ---------------- Chargement des vrais fichiers (elyzea_police/lspd/) ----------------
 for _, f in ipairs({ 'config.lua', 'shared/sha256.lua', 'shared/rules.lua', 'data/gmu_seed.lua', 'server/main.lua', 'server/computers.lua', 'server/accounts.lua',
     'server/personnel.lua', 'server/dossiers.lua', 'server/citizens.lua', 'server/evidence.lua', 'server/gmu.lua', 'server/sections.lua', 'server/reports.lua',
     'server/field.lua', 'server/dispatch.lua', 'server/admin.lua', 'server/api.lua' }) do

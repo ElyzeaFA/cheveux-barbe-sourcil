@@ -21,12 +21,12 @@ end
 -- Identifiant : préfixe + numéro du matricule sur 4 chiffres (suivant libre si déjà pris)
 local function NewLogin(e)
     local n = tonumber(tostring(e and e.matricule or ''):match('(%d+)%s*$')) or 1
-    local fmt = Config.Login.prefix .. '%0' .. Config.Login.digits .. 'd'
+    local fmt = LspdConfig.Login.prefix .. '%0' .. LspdConfig.Login.digits .. 'd'
     for i = 0, 9999 do
         local cand = fmt:format(n + i)
         if not ByLogin(cand) then return cand end
     end
-    return Config.Login.prefix .. RandHex(6):upper()
+    return LspdConfig.Login.prefix .. RandHex(6):upper()
 end
 
 local function ValidCode(code)

@@ -21,7 +21,7 @@ exports('AddEvidence', function(d, hidden) return L.SystemEvidence(d, hidden) en
 -- Notification à un agent (téléphone de service + centre de notifications)
 exports('NotifyAgent', function(cid, body, kind) return L.NotifyAgent(cid, kind or 'info', tostring(body or '')) end)
 
--- XP d'une action configurée (Config.XP.actions)
+-- XP d'une action configurée (LspdConfig.XP.actions)
 exports('AddXp', function(cid, key, spec, reason) return L.AddXp(cid, key, spec, reason) end)
 
 -- Validité d'un insigne / d'une carte (numéro de série)

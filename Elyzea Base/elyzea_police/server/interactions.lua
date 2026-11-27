@@ -155,7 +155,7 @@ P.Actions.fine = { perm = 'fine', duty = true, fn = function(src, d)
     return { ok = true, message = ('Amende de %d $ donnée à %s%s.'):format(amount, name, paidWith and '' or ' (non payée, reste due)') }
 end }
 
--- Contravention due créée par un autre système (carnet de PV d'elyzea_lspd) : payable avec /amendes
+-- Contravention due créée par un autre système (carnet de PV du LSPD, dossier lspd/) : payable avec /amendes
 function P.IssueFine(officerSrc, cid, name, offense, amount, reason)
     amount = P.Int(amount, 1, Config.Fines.maxAmount, nil)
     if not cid or not amount then return nil end

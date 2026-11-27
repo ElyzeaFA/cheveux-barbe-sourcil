@@ -1,3 +1,7 @@
+-- Interface du LSPD : page html/lspd/index.html chargée dans un cadre de la page de la police.
+-- Les messages lui sont transmis par html/lspd_bridge.js (enveloppe « __lspd »).
+function LspdNUI(m) SendNUIMessage({ __lspd = m }) end
+
 -- =====================================================================
 --  LSPD ELYZEA - client : ordinateurs (E), interface LSPD-OS, staff
 --  (/lspd_admin), pellicule photo (/lspd_photo). Aucune décision ici :
@@ -43,7 +47,7 @@ local function CloseOS(silent)
     LC.open, LC.admin = nil, false
     Focus(false)
     Anim(false)
-    SendNUIMessage({ action = 'os', show = false })
+    LspdNUI({ action = 'os', show = false })
 end
 LC.CloseOS = CloseOS
 
@@ -54,7 +58,7 @@ local function OpenOS(pc)
     LC.open = pc
     Focus(true)
     Anim(true)
-    SendNUIMessage({ action = 'os', show = true, screen = r.screen, computer = r.computer, name = r.name, login = r.login })
+    LspdNUI({ action = 'os', show = true, screen = r.screen, computer = r.computer, name = r.name, login = r.login })
     -- On quitte le poste : session verrouillée, interface fermée
     CreateThread(function()
         while LC.open == pc do
@@ -80,7 +84,7 @@ CreateThread(function()
                     BeginTextCommandDisplayHelp('STRING')
                     AddTextComponentSubstringPlayerName(('~INPUT_CONTEXT~ Ordinateur LSPD · %s'):format(pc.name or ''))
                     EndTextCommandDisplayHelp(0, false, false, -1)
-                    if IsControlJustReleased(0, Config.Computers.key or 38) then CreateThread(function() OpenOS(pc) end) end
+                    if IsControlJustReleased(0, LspdConfig.Computers.key or 38) then CreateThread(function() OpenOS(pc) end) end
                     break
                 elseif d < 25.0 then wait = 200 end
             end
@@ -90,27 +94,27 @@ CreateThread(function()
 end)
 
 -- Requêtes de l'interface → serveur (l'ordinateur ouvert est connu du serveur)
-RegisterNUICallback('req', function(body, cb)
+RegisterNUICallback('lspd_req', function(body, cb)
     local data = type(body.data) == 'table' and body.data or {}
     if body.action == 'login' and LC.open then data.computer = LC.open.id end
     local r = Ely.callback.await('lspd:req', false, tostring(body.action), data)
     cb(r or { error = 'Pas de réponse du serveur.' })
 end)
-RegisterNUICallback('admin', function(body, cb)
+RegisterNUICallback('lspd_admin', function(body, cb)
     local r = Ely.callback.await('lspd:admin', false, tostring(body.action), type(body.data) == 'table' and body.data or {})
     cb(r or { error = 'Pas de réponse du serveur.' })
 end)
-RegisterNUICallback('close', function(_, cb) cb({}) CloseOS() LC.ui = nil end)
-RegisterNUICallback('closeOverlay', function(_, cb) cb({}) if not LC.open and not LC.admin then Focus(false) end LC.ui = nil end)
-RegisterNUICallback('street', function(_, cb) cb({ street = Street() }) end)
+RegisterNUICallback('lspd_close', function(_, cb) cb({}) CloseOS() LC.ui = nil end)
+RegisterNUICallback('lspd_closeOverlay', function(_, cb) cb({}) if not LC.open and not LC.admin then Focus(false) end LC.ui = nil end)
+RegisterNUICallback('lspd_street', function(_, cb) cb({ street = Street() }) end)
 
 RegisterNetEvent('elyzea_lspd:client:ended', function(reason)
-    if LC.open then SendNUIMessage({ action = 'ended', reason = reason }) end
+    if LC.open then LspdNUI({ action = 'ended', reason = reason }) end
 end)
 RegisterNetEvent('elyzea_lspd:client:notif', function(n)
-    if LC.open then SendNUIMessage({ action = 'notif', notif = n }) end
+    if LC.open then LspdNUI({ action = 'notif', notif = n }) end
 end)
-RegisterNetEvent('elyzea_lspd:client:refresh', function() if LC.open then SendNUIMessage({ action = 'refresh' }) end end)
+RegisterNetEvent('elyzea_lspd:client:refresh', function() if LC.open then LspdNUI({ action = 'refresh' }) end end)
 RegisterNetEvent('elyzea_lspd:client:waypoint', function(x, y, title)
     SetNewWaypoint(x + 0.0, y + 0.0)
     LC.Notify(('Itinéraire : %s'):format(title or 'intervention'), 'inform')
@@ -121,20 +125,20 @@ RegisterNetEvent('elyzea_lspd:client:admin', function()
     if LC.open then CloseOS() end
     LC.admin = true
     Focus(true)
-    SendNUIMessage({ action = 'admin', show = true })
+    LspdNUI({ action = 'admin', show = true })
 end)
 
 -- ---------------------------------------------------------------------
 -- Pellicule : capture d'écran (screencapture / screenshot-basic)
 -- ---------------------------------------------------------------------
 local pendingShot
-RegisterNUICallback('processed', function(body, cb)
+RegisterNUICallback('lspd_processed', function(body, cb)
     cb({})
     if pendingShot then pendingShot:resolve(body.data or '') end
 end)
 
 local shooting = false
-RegisterCommand(Config.Photos.command, function(_, args)
+RegisterCommand(LspdConfig.Photos.command, function(_, args)
     if shooting then return end
     local st = LocalPlayer.state.police
     if not st then return LC.Notify('Réservé au LSPD.', 'error') end
@@ -144,11 +148,11 @@ RegisterCommand(Config.Photos.command, function(_, args)
     shooting = true
     local caption = table.concat(args or {}, ' ')
     DisplayRadar(false)
-    SendNUIMessage({ action = 'hideAll' })
+    LspdNUI({ action = 'hideAll' })
     Wait(150)
     local p = promise.new()
     local ok = pcall(function()
-        exports['screenshot-basic']:requestScreenshot({ encoding = 'jpg', quality = Config.Photos.quality or 0.7 }, function(uri) p:resolve(uri or '') end)
+        exports['screenshot-basic']:requestScreenshot({ encoding = 'jpg', quality = LspdConfig.Photos.quality or 0.7 }, function(uri) p:resolve(uri or '') end)
     end)
     SetTimeout(10000, function() if p.state == 0 then p:resolve('') end end)
     local uri = ok and Citizen.Await(p) or ''
@@ -157,16 +161,16 @@ RegisterCommand(Config.Photos.command, function(_, args)
     if uri == '' then shooting = false return LC.Notify('La photo n\'a pas pu être prise.', 'error') end
     -- Réduction dans l'interface (canvas) avant l'envoi
     pendingShot = promise.new()
-    SendNUIMessage({ action = 'process', data = uri, width = Config.Photos.width or 960, quality = Config.Photos.quality or 0.7 })
+    LspdNUI({ action = 'process', data = uri, width = LspdConfig.Photos.width or 960, quality = LspdConfig.Photos.quality or 0.7 })
     SetTimeout(5000, function() if pendingShot and pendingShot.state == 0 then pendingShot:resolve('') end end)
     local small = Citizen.Await(pendingShot)
     pendingShot = nil
     if small ~= '' then TriggerLatentServerEvent('elyzea_lspd:server:photo', 250000, small, caption, Street()) end
     shooting = false
 end, false)
-TriggerEvent('chat:addSuggestion', '/' .. Config.Photos.command, 'LSPD : prendre une photo (pellicule)', { { name = 'légende', help = 'facultatif' } })
+TriggerEvent('chat:addSuggestion', '/' .. LspdConfig.Photos.command, 'LSPD : prendre une photo (pellicule)', { { name = 'légende', help = 'facultatif' } })
 
 AddEventHandler('onResourceStop', function(res)
     if res == GetCurrentResourceName() and (LC.open or LC.admin or LC.ui) then SetNuiFocus(false, false) Anim(false) end
 end)
-RegisterCommand('lspd_debloquer', function() CloseOS(true) LC.ui = nil SetNuiFocus(false, false) SendNUIMessage({ action = 'hideAll' }) end, false)
+RegisterCommand('lspd_debloquer', function() CloseOS(true) LC.ui = nil SetNuiFocus(false, false) LspdNUI({ action = 'hideAll' }) end, false)

@@ -6,7 +6,7 @@
 --  un lien, une notification ou un identifiant deviné).
 -- =====================================================================
 local CLS = {}
-for _, c in ipairs(Config.Classifications) do CLS[c.key] = c end
+for _, c in ipairs(LspdConfig.Classifications) do CLS[c.key] = c end
 local STATUS = { ouvert = 'Ouvert', clos = 'Clos', archive = 'Archivé' }
 L.chrono = {}   -- [src] = { id, order, started }
 
@@ -222,7 +222,7 @@ L.A.personAdd = { fn = function(_, d, ctx)
     local dos, lvl = L.DossierFor(ctx, d.id, 2)
     if not dos then return { error = lvl } end
     if not Open(dos) then return { error = 'Dossier archivé.' } end
-    local role = Config.PersonRoles[d.role] and d.role or 'autre'
+    local role = LspdConfig.PersonRoles[d.role] and d.role or 'autre'
     local cid = L.Clean(d.cid, 50)
     local name = L.Clean(d.name, 100)
     if cid ~= '' then
@@ -233,7 +233,7 @@ L.A.personAdd = { fn = function(_, d, ctx)
     else cid = nil end
     if #name < 2 then return { error = 'Nom de la personne ?' } end
     MySQL.insert.await('INSERT INTO `lspd_dossier_people` (`dossier_id`, `citizenid`, `name`, `role`, `notes`) VALUES (?, ?, ?, ?, ?)', { dos.id, cid, name, role, L.Clean(d.notes, 300) })
-    History(dos, ctx, 'Personne associée', ('%s (%s)'):format(name, Config.PersonRoles[role]))
+    History(dos, ctx, 'Personne associée', ('%s (%s)'):format(name, LspdConfig.PersonRoles[role]))
     return { ok = true }
 end }
 
@@ -291,7 +291,7 @@ L.A.entryAdd = { fn = function(_, d, ctx)
     local dos, lvl = L.DossierFor(ctx, d.id, 2)
     if not dos then return { error = lvl } end
     if not Open(dos) then return { error = 'Dossier archivé.' } end
-    local kinds = L.Setting('entryKinds') or Config.EntryKinds
+    local kinds = L.Setting('entryKinds') or LspdConfig.EntryKinds
     local kind = kinds[d.kind] and d.kind or 'note'
     if kind == 'note_conf' and lvl < 3 then return { error = 'Notes confidentielles : niveau « modification » requis.' } end
     local body = L.Clean(d.body, 6000)
@@ -329,7 +329,7 @@ L.A.chronoStart = { fn = function(src, d, ctx)
     local dos, lvl = L.DossierFor(ctx, d.id, 1)
     if not dos then return { error = lvl } end
     local evs = MySQL.query.await('SELECT `id`, `title`, `body`, `event_at` FROM `lspd_dossier_entries` WHERE `dossier_id` = ? AND `kind` = \'evenement\' ORDER BY `event_at`, `id`', { dos.id }) or {}
-    local mg = L.Setting('minigames').chrono or Config.Minigames.chrono
+    local mg = L.Setting('minigames').chrono or LspdConfig.Minigames.chrono
     if #evs < (mg.minEvents or 3) then return { error = ('Il faut au moins %d événements datés dans le dossier.'):format(mg.minEvents or 3) } end
     local order, cards = {}, {}
     for _, e in ipairs(evs) do order[#order + 1] = e.id cards[#cards + 1] = { id = e.id, title = (e.title and e.title ~= '') and e.title or tostring(e.body):sub(1, 60), body = tostring(e.body):sub(1, 240) } end
@@ -347,7 +347,7 @@ L.A.chronoSubmit = { fn = function(src, d, ctx)
     local answer = {}
     for _, v in ipairs(type(d.order) == 'table' and d.order or {}) do answer[#answer + 1] = tonumber(v) end
     local seconds = os.time() - g.started
-    local mg = L.Setting('minigames').chrono or Config.Minigames.chrono
+    local mg = L.Setting('minigames').chrono or LspdConfig.Minigames.chrono
     local score, errors = Rules.ChronoScore(g.order, answer, seconds, mg.maxSeconds or 180)
     local hist = L.Decode(dos.chrono, {})
     table.insert(hist, 1, { by = ctx.name, score = score, errors = errors, seconds = seconds, t = os.time() })

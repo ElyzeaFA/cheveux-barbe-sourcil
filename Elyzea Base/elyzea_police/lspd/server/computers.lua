@@ -17,7 +17,7 @@ end
 L.PublishComputers = Publish
 
 local function EditorProps()
-    if not Config.Computers.useEditorProps or GetResourceState('admin_menu') ~= 'started' then return {} end
+    if not LspdConfig.Computers.useEditorProps or GetResourceState('admin_menu') ~= 'started' then return {} end
     local ok, list = pcall(function() return exports.admin_menu:GetPropsByRole('police_pc') end)
     return ok and type(list) == 'table' and list or {}
 end
@@ -26,7 +26,7 @@ function L.LoadComputers()
     L.computers = {}
     for _, r in ipairs(MySQL.query.await('SELECT * FROM `lspd_computers`') or {}) do
         local id = 'db:' .. r.id
-        L.computers[id] = { id = id, dbId = r.id, name = r.name, x = r.x + 0.0, y = r.y + 0.0, z = r.z + 0.0, radius = tonumber(r.radius) or Config.Computers.defaultRadius,
+        L.computers[id] = { id = id, dbId = r.id, name = r.name, x = r.x + 0.0, y = r.y + 0.0, z = r.z + 0.0, radius = tonumber(r.radius) or LspdConfig.Computers.defaultRadius,
             enabled = r.enabled == 1 or r.enabled == true, sections = L.Decode(r.sections, {}), minLevel = tonumber(r.min_level) or 0,
             requireDuty = r.require_duty == 1 or r.require_duty == true, description = r.description, source = 'admin' }
     end
@@ -36,7 +36,7 @@ function L.LoadComputers()
         local id = 'prop:' .. tostring(p.id)
         local o = over[id] or {}
         L.computers[id] = { id = id, name = o.name or ('PC Police #' .. tostring(p.id)), x = p.x + 0.0, y = p.y + 0.0, z = p.z + 0.0,
-            radius = tonumber(o.radius) or Config.Computers.defaultRadius, enabled = o.enabled ~= false, sections = o.sections or {}, minLevel = tonumber(o.minLevel) or 0,
+            radius = tonumber(o.radius) or LspdConfig.Computers.defaultRadius, enabled = o.enabled ~= false, sections = o.sections or {}, minLevel = tonumber(o.minLevel) or 0,
             requireDuty = o.requireDuty == true, description = o.description or 'Posé avec l\'éditeur de map', source = 'editor' }
     end
     Publish()
@@ -65,7 +65,7 @@ function L.ComputerAccess(src, id, ctx)
             return false, 'Ordinateur réservé à : ' .. table.concat(c.sections, ', ') .. '.'
         end
         if c.requireDuty then
-            local ok, duty = pcall(function() return exports.elyzea_police:IsOnDuty(src) end)
+            local ok, duty = pcall(function() return PoliceLspd.IsOnDuty(src) end)
             if not (ok and duty == true) then return false, 'Prenez votre service pour utiliser cet ordinateur.' end
         end
     end

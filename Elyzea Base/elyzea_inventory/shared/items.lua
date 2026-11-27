@@ -58,7 +58,7 @@ Items = {
         description = 'Permis de conduire Elyzea. Utilise-le pour le regarder ou le montrer.',
         client = { export = 'elyzea_permis.useLicense' } },
 
-    -- LSPD (elyzea_lspd) : objets professionnels et matériel de terrain
+    -- LSPD (elyzea_police) : objets professionnels et matériel de terrain
     lspd_badge = { label = 'Insigne LSPD', weight = 120, stack = false, icon = '🛡️', close = true,
         description = 'Insigne métallique du Los Santos Police Department. Utilise-le pour le regarder ou le présenter.' },
     lspd_card = { label = 'Carte professionnelle LSPD', weight = 10, stack = false, icon = '🪪', close = true,

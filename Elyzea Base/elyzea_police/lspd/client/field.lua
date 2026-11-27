@@ -10,7 +10,7 @@ local function Overlay(name, payload)
     payload = payload or {}
     payload.action = 'overlay'
     payload.name = name
-    SendNUIMessage(payload)
+    LspdNUI(payload)
 end
 
 local function Scenario(name, on)
@@ -28,7 +28,7 @@ RegisterNetEvent('elyzea_lspd:client:pv', function()
     Overlay('pv', { data = r })
 end)
 
-RegisterNUICallback('field', function(body, cb)
+RegisterNUICallback('lspd_field', function(body, cb)
     local op = tostring(body.op)
     local d = type(body.data) == 'table' and body.data or {}
     if op == 'pv' or op == 'alcoEnd' then d.place = LC.Street() end
@@ -37,7 +37,7 @@ RegisterNUICallback('field', function(body, cb)
     cb(r)
 end)
 
-RegisterNUICallback('overlayClosed', function(body, cb)
+RegisterNUICallback('lspd_overlayClosed', function(body, cb)
     cb({})
     if body.name == 'pv' or body.name == 'alco' then Scenario(nil, false) end
     LC.ui = nil
@@ -68,9 +68,9 @@ RegisterNetEvent('elyzea_lspd:client:card', function(p, from)
     if LC.open then return end
     LC.ui = 'card'
     if from == nil then LC.Focus(true) end
-    SendNUIMessage({ action = 'overlay', name = 'card', data = p, shown = from ~= nil })
+    LspdNUI({ action = 'overlay', name = 'card', data = p, shown = from ~= nil })
     if from ~= nil then
         -- Carte présentée : affichage sans prendre la souris, disparaît seule
-        SetTimeout(8000, function() if LC.ui == 'card' then SendNUIMessage({ action = 'overlayHide', name = 'card' }) LC.ui = nil end end)
+        SetTimeout(8000, function() if LC.ui == 'card' then LspdNUI({ action = 'overlayHide', name = 'card' }) LC.ui = nil end end)
     end
 end)

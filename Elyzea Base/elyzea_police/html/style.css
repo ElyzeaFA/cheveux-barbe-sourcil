@@ -331,3 +331,7 @@ body.demo { background: radial-gradient(ellipse at 30% 40%, #2c1d3d, #120b1b 70%
   --accent-2: #C9A6FF;
   --accent-soft: rgba(155, 92, 255, .16);
 }
+
+/* Système informatique LSPD (cadre plein écran, transparent, inactif tant qu'aucun écran du LSPD n'est ouvert) */
+#lspdFrame { position: fixed; inset: 0; width: 100vw; height: 100vh; border: 0; background: transparent; z-index: 9000; pointer-events: none; }
+#lspdFrame.active { pointer-events: auto; }

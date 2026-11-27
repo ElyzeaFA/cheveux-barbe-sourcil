@@ -19,7 +19,7 @@ L = {
 }
 local core = exports.elyzea_core
 local JOBS = {}
-for _, j in ipairs(Config.Jobs) do JOBS[j] = true end
+for _, j in ipairs(LspdConfig.Jobs) do JOBS[j] = true end
 
 -- ---------------------------------------------------------------------
 -- Utilitaires
@@ -70,15 +70,16 @@ function L.Has(list, v) for _, x in ipairs(list or {}) do if x == v then return 
 -- Pont elyzea_police (agents, grades, matricules : la police est la référence)
 -- ---------------------------------------------------------------------
 local function Police(fn, ...)
-    if GetResourceState('elyzea_police') ~= 'started' then return nil end
+    local f = PoliceLspd and PoliceLspd[fn]
+    if not f then return nil end
     local args = table.pack(...)
-    local ok, r = pcall(function() return exports.elyzea_police[fn](exports.elyzea_police, table.unpack(args, 1, args.n)) end)
+    local ok, r = pcall(function() return f(table.unpack(args, 1, args.n)) end)
     if not ok then print(('^1[LSPD] elyzea_police:%s : %s^0'):format(fn, tostring(r))) return nil end
     return r
 end
 L.Police = Police
 
--- Agent du LSPD (fiche elyzea_police d'une agence de Config.Jobs) ou nil
+-- Agent du LSPD (fiche elyzea_police d'une agence de LspdConfig.Jobs) ou nil
 function L.Emp(cid)
     if not cid then return nil end
     local e = Police('GetEmployee', cid)
@@ -93,7 +94,7 @@ end
 -- Grades des agences LSPD (du plus bas au plus haut)
 function L.Grades()
     local out = {}
-    for _, j in ipairs(Config.Jobs) do for _, g in ipairs(Police('GetGrades', j) or {}) do out[#out + 1] = g end end
+    for _, j in ipairs(LspdConfig.Jobs) do for _, g in ipairs(Police('GetGrades', j) or {}) do out[#out + 1] = g end end
     table.sort(out, function(a, b) if a.job ~= b.job then return a.job < b.job end return a.level < b.level end)
     return out
 end
@@ -230,11 +231,11 @@ end
 -- Réglages (contenus modifiables : infractions, catégories, mini-jeux, XP…)
 -- ---------------------------------------------------------------------
 L.DEFAULTS = {
-    categories = Config.Categories, registries = Config.Registries, trainings = Config.Trainings, xp = Config.XP,
-    minigames = Config.Minigames, alcohol = Config.Alcohol, messages = Config.Messages, substances = Config.Substances,
-    tactical = Config.TacticalScenarios, operationKinds = Config.OperationKinds, evidenceTypes = Config.EvidenceTypes,
-    reportKinds = Config.ReportKinds, entryKinds = Config.EntryKinds, security = Config.Security,
-    offenses = false,   -- false = liste des amendes d'elyzea_police (Config.Fines.offenses)
+    categories = LspdConfig.Categories, registries = LspdConfig.Registries, trainings = LspdConfig.Trainings, xp = LspdConfig.XP,
+    minigames = LspdConfig.Minigames, alcohol = LspdConfig.Alcohol, messages = LspdConfig.Messages, substances = LspdConfig.Substances,
+    tactical = LspdConfig.TacticalScenarios, operationKinds = LspdConfig.OperationKinds, evidenceTypes = LspdConfig.EvidenceTypes,
+    reportKinds = LspdConfig.ReportKinds, entryKinds = LspdConfig.EntryKinds, security = LspdConfig.Security,
+    offenses = false,   -- false = liste des amendes d'elyzea_police (Config.Fines.offenses de la police)
 }
 function L.Setting(k)
     local v = L.settings[k]
@@ -251,7 +252,7 @@ function L.Offenses()
     if type(o) == 'table' and #o > 0 then return o end
     return Police('GetOffenses') or {}
 end
-function L.Sec(k) return L.Setting('security')[k] or Config.Security[k] end
+function L.Sec(k) return L.Setting('security')[k] or LspdConfig.Security[k] end
 
 -- ---------------------------------------------------------------------
 -- Sections et règles de grade
@@ -297,7 +298,7 @@ function L.LoadRules()
 end
 function L.TierCaps(tier)
     local set = {}
-    for _, k in ipairs(Config.TierCaps[tier] or {}) do set[k] = true end
+    for _, k in ipairs(LspdConfig.TierCaps[tier] or {}) do set[k] = true end
     return set
 end
 -- Règle d'un grade : enregistrée, sinon déduite de son nom / rang
@@ -307,12 +308,12 @@ function L.Rule(gradeId)
     local grades, all, job = {}, L.Grades(), nil
     for _, g in ipairs(all) do if g.id == gradeId then job = g.job end end
     for _, g in ipairs(all) do if g.job == job then grades[#grades + 1] = g end end
-    local tier = Rules.MatchTiers(grades, Config.Tiers)[gradeId] or 'recrue'
+    local tier = Rules.MatchTiers(grades, LspdConfig.Tiers)[gradeId] or 'recrue'
     return { tier = tier, caps = L.TierCaps(tier), auto = true }
 end
 function L.SaveRule(gradeId, tier, caps)
     local list = {}
-    for _, c in ipairs(Config.Caps) do if caps[c.key] then list[#list + 1] = c.key end end
+    for _, c in ipairs(LspdConfig.Caps) do if caps[c.key] then list[#list + 1] = c.key end end
     MySQL.query.await('INSERT INTO `lspd_grade_rules` (`grade_id`, `tier`, `caps`) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE `tier` = VALUES(`tier`), `caps` = VALUES(`caps`)',
         { gradeId, tier, L.Encode(list) })
     L.rules[gradeId] = { tier = tier, caps = caps }
@@ -368,7 +369,7 @@ end
 function L.PublicCtx(ctx)
     local tools, secs = {}, {}
     local st = L.SectionTools()
-    for _, t in ipairs(Config.Tools) do tools[t.key] = Rules.ToolLevel(ctx, t.key, st) end
+    for _, t in ipairs(LspdConfig.Tools) do tools[t.key] = Rules.ToolLevel(ctx, t.key, st) end
     for k, s in pairs(L.sections) do if s.enabled then secs[k] = Rules.SectionLevel(ctx, k) end end
     local caps = {}
     for k in pairs(ctx.caps) do caps[k] = true end
@@ -461,9 +462,9 @@ end)
 -- Staff : /lspd_admin (permission admin_menu « lspd_admin » ou ACE)
 function L.IsStaff(src)
     if src == 0 then return true end
-    if IsPlayerAceAllowed(src, Config.Admin.ace) then return true end
+    if IsPlayerAceAllowed(src, LspdConfig.Admin.ace) then return true end
     if GetResourceState('admin_menu') == 'started' then
-        local ok, r = pcall(function() return exports.admin_menu:HasPermission(src, Config.Admin.perm) end)
+        local ok, r = pcall(function() return exports.admin_menu:HasPermission(src, LspdConfig.Admin.perm) end)
         if ok and r == true then return true end
     end
     return false
@@ -487,15 +488,15 @@ end)
 -- Données publiques de configuration
 function L.PublicConfig()
     local cls, cats = {}, {}
-    for _, c in ipairs(Config.Classifications) do cls[#cls + 1] = c end
+    for _, c in ipairs(LspdConfig.Classifications) do cls[#cls + 1] = c end
     for k in pairs(L.sections) do cats[k] = L.Categories(k) end
     return {
-        sections = L.SectionList(), classifications = cls, categories = cats, tools = Config.Tools, caps = Config.Caps, tiers = Config.Tiers,
-        roles = Config.PersonRoles, entryKinds = L.Setting('entryKinds'), reportKinds = L.Setting('reportKinds'),
-        evidenceSteps = Config.EvidenceSteps, evidenceTypes = L.Setting('evidenceTypes'), analyses = Config.Analyses,
-        reagents = Config.Reagents, substances = L.Setting('substances'), registries = L.Setting('registries'),
+        sections = L.SectionList(), classifications = cls, categories = cats, tools = LspdConfig.Tools, caps = LspdConfig.Caps, tiers = LspdConfig.Tiers,
+        roles = LspdConfig.PersonRoles, entryKinds = L.Setting('entryKinds'), reportKinds = L.Setting('reportKinds'),
+        evidenceSteps = LspdConfig.EvidenceSteps, evidenceTypes = L.Setting('evidenceTypes'), analyses = LspdConfig.Analyses,
+        reagents = LspdConfig.Reagents, substances = L.Setting('substances'), registries = L.Setting('registries'),
         trainings = L.Setting('trainings'), operationKinds = L.Setting('operationKinds'), offenses = L.Offenses(),
-        map = Config.Map, minigames = L.Setting('minigames'), xpLevels = L.Setting('xp').levels,
+        map = LspdConfig.Map, minigames = L.Setting('minigames'), xpLevels = L.Setting('xp').levels,
         idleLock = L.Sec('idleLockMinutes'), idleLogout = L.Sec('idleLogoutMinutes'),
     }
 end
@@ -508,7 +509,7 @@ function L.Boot()
     for _, r in ipairs(MySQL.query.await('SELECT `k`, `v` FROM `lspd_settings`') or {}) do L.settings[r.k] = L.Decode(r.v, nil) end
     L.LoadSections()
     if next(L.sections) == nil then
-        for i, s in ipairs(Config.Sections) do
+        for i, s in ipairs(LspdConfig.Sections) do
             L.SaveSection({ key = s.key, label = s.label, color = s.color, icon = s.icon, description = s.description, tools = s.tools, enabled = true, sort = i })
         end
         print('^2[LSPD] Sections créées (PD, CID, GMU, NU, VU, SWAT, IAD, FSU).^0')
@@ -525,11 +526,17 @@ end
 
 CreateThread(function()
     Wait(0)   -- tous les fichiers de la ressource sont chargés
-    -- elyzea_police doit avoir chargé ses agents
+    -- la police (même ressource) doit avoir chargé ses agents
     local t = 0
-    while GetResourceState('elyzea_police') == 'started' and t < 60 do
-        local ok, r = pcall(function() return exports.elyzea_police:IsReady() end)
-        if ok and r then break end
+    while t < 60 do
+        if PoliceLspd and PoliceLspd.IsReady and PoliceLspd.IsReady() then break end
+        t = t + 1
+        Wait(1000)
+    end
+    -- Le téléphone de service démarre après la police : on l'attend (30 s au plus) pour que les
+    -- identifiants des nouveaux comptes partent bien sur le téléphone des agents
+    t = 0
+    while t < 30 and GetResourceState('elyzea_jobphone') ~= 'started' and GetResourceState('elyzea_jobphone') ~= 'missing' do
         t = t + 1
         Wait(1000)
     end

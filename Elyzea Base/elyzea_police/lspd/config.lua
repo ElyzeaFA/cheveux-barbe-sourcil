@@ -5,16 +5,16 @@
 --  Les valeurs ci-dessous ne servent qu'au premier démarrage (tables vides)
 --  ou comme valeurs par défaut quand un réglage n'a jamais été modifié.
 -- =====================================================================
-Config = {}
+LspdConfig = {}
 
 -- Agences concernées (métiers elyzea_core gérés par elyzea_police). Le LSPD = 'police'.
-Config.Jobs = { 'police' }
+LspdConfig.Jobs = { 'police' }
 
 -- Identifiant informatique : préfixe + numéro à 4 chiffres (ex. LSPD-0472)
-Config.Login = { prefix = 'LSPD-', digits = 4 }
+LspdConfig.Login = { prefix = 'LSPD-', digits = 4 }
 
 -- Sécurité des comptes
-Config.Security = {
+LspdConfig.Security = {
     codeLength = 6,            -- longueur du code temporaire généré (chiffres)
     codeMin = 4, codeMax = 12, -- code choisi par l'agent (lettres et chiffres)
     maxAttempts = 5,           -- tentatives avant blocage
@@ -25,11 +25,11 @@ Config.Security = {
 }
 
 -- Staff : permission admin_menu (onglet grades d'admin_menu) ou ACE
-Config.Admin = { perm = 'lspd_admin', ace = 'elyzea.lspd.admin', command = 'lspd_admin' }
+LspdConfig.Admin = { perm = 'lspd_admin', ace = 'elyzea.lspd.admin', command = 'lspd_admin' }
 
 -- Ordinateurs : rayon par défaut, touche, et prise en compte des PC posés avec
 -- l'éditeur d'admin_menu (props au rôle « police_pc », ressource noirx_police_laptop_prop)
-Config.Computers = { defaultRadius = 1.6, useEditorProps = true, key = 38 --[[E]] }
+LspdConfig.Computers = { defaultRadius = 1.6, useEditorProps = true, key = 38 --[[E]] }
 
 -- ---------------------------------------------------------------------
 -- Hiérarchie officielle (cahier des charges §4). « tier » = rôle officiel qui
@@ -37,7 +37,7 @@ Config.Computers = { defaultRadius = 1.6, useEditorProps = true, key = 38 --[[E]
 -- (police_grades) : chaque grade est rattaché à un tier par son nom, sinon par
 -- son rang. Bouton « Installer la hiérarchie officielle » dans /lspd_admin.
 -- ---------------------------------------------------------------------
-Config.Tiers = {
+LspdConfig.Tiers = {
     { key = 'recrue',       name = 'Recrue',                     level = 1 },
     { key = 'stagiaire',    name = 'Officier stagiaire',         level = 2 },
     { key = 'officier1',    name = 'Officier I',                 level = 3 },
@@ -55,7 +55,7 @@ Config.Tiers = {
 }
 
 -- Capacités de grade (cases cochables par grade dans /lspd_admin › Grades)
-Config.Caps = {
+LspdConfig.Caps = {
     { key = 'complete',     label = 'Compléter les dossiers existants (ajout d\'informations)' },
     { key = 'create',       label = 'Créer des dossiers dans son périmètre' },
     { key = 'ts_create',    label = 'Créer des dossiers Top Secret' },
@@ -80,7 +80,7 @@ local LT = With(SGT, { 'ts_create', 'badge' })
 local CPT = With(LT, { 'promote', 'demote', 'assign', 'suspend', 'reset_code' })
 local CMD = With(CPT, { 'secret_all', 'ts_all', 'grants', 'audit' })
 local DIR = With(CMD, { 'global' })
-Config.TierCaps = {
+LspdConfig.TierCaps = {
     recrue = {}, stagiaire = { 'complete' },
     officier1 = OFF, officier2 = OFF, officier3 = OFF, officier_sup = OFF,
     sergent = SGT, sergent_chef = SGT, lieutenant = LT, capitaine = CPT, commandant = CMD,
@@ -94,7 +94,7 @@ Config.TierCaps = {
 -- ---------------------------------------------------------------------
 local ALL = { citizens = 3, vehicles = 3, evidence = 3, reports = 3, dispatch = 2, training = 1 }
 local function Tools(over) local t = {} for k, v in pairs(ALL) do t[k] = v end for k, v in pairs(over or {}) do t[k] = v end return t end
-Config.Sections = {
+LspdConfig.Sections = {
     { key = 'PD',   label = 'Patrouille et intervention', color = '#3b82f6', icon = '🚓', tools = Tools({ dispatch = 3 }),
       description = 'Patrouilles, interventions quotidiennes, contrôles routiers, arrestations, procès-verbaux, contrôles d\'alcoolémie.' },
     { key = 'CID',  label = 'Division des enquêtes criminelles', color = '#a78bfa', icon = '🕵️', tools = Tools(),
@@ -114,7 +114,7 @@ Config.Sections = {
 }
 
 -- Outils communs (rubriques) : libellés
-Config.Tools = {
+LspdConfig.Tools = {
     { key = 'citizens', label = 'Base citoyenne' },
     { key = 'vehicles', label = 'Base véhicules' },
     { key = 'evidence', label = 'Gestion des preuves' },
@@ -124,7 +124,7 @@ Config.Tools = {
 }
 
 -- Catégories de dossiers par section (modifiables : /lspd_admin › Contenus)
-Config.Categories = {
+LspdConfig.Categories = {
     PD = { 'Intervention', 'Contrôle routier', 'Arrestation', 'Plainte' },
     CID = { 'Homicide', 'Agression', 'Vol', 'Enlèvement', 'Fraude', 'Autre' },
     GMU = { 'Organisation', 'Réseau', 'Règlement de comptes', 'Surveillance' },
@@ -135,24 +135,24 @@ Config.Categories = {
     FSU = { 'Expertise', 'Analyse', 'Scène de crime' },
 }
 
-Config.Classifications = {
+LspdConfig.Classifications = {
     { key = 'confidentiel', label = 'Confidentiel', color = '#3b82f6' },
     { key = 'secret',       label = 'Secret',       color = '#f59e0b' },
     { key = 'top_secret',   label = 'Top Secret',   color = '#ef4444' },
 }
 
 -- Rôles des personnes dans un dossier, types d'entrées
-Config.PersonRoles = { suspect = 'Suspect', victime = 'Victime', temoin = 'Témoin', informateur = 'Informateur', autre = 'Autre' }
-Config.EntryKinds = { note = 'Note', note_conf = 'Note confidentielle', temoignage = 'Témoignage', audition = 'Audition',
+LspdConfig.PersonRoles = { suspect = 'Suspect', victime = 'Victime', temoin = 'Témoin', informateur = 'Informateur', autre = 'Autre' }
+LspdConfig.EntryKinds = { note = 'Note', note_conf = 'Note confidentielle', temoignage = 'Témoignage', audition = 'Audition',
     evenement = 'Événement', analyse = 'Analyse', saisie = 'Saisie', sanction = 'Sanction', decision = 'Décision' }
 
-Config.ReportKinds = {
+LspdConfig.ReportKinds = {
     intervention = 'Rapport d\'intervention', enquete = 'Rapport d\'enquête', arrestation = 'Rapport d\'arrestation',
     scientifique = 'Rapport scientifique', interne = 'Rapport interne', debriefing = 'Débriefing',
 }
 
 -- Preuves : étapes de la chaîne de conservation (§11), dans l'ordre
-Config.EvidenceSteps = {
+LspdConfig.EvidenceSteps = {
     { key = 'decouverte',  label = 'Découverte' },
     { key = 'photo',       label = 'Photographie' },
     { key = 'enregistrement', label = 'Enregistrement' },
@@ -164,11 +164,11 @@ Config.EvidenceSteps = {
     { key = 'consultation', label = 'Consultation' },
     { key = 'archive',     label = 'Archivage' },
 }
-Config.EvidenceTypes = { 'Arme', 'Douille', 'Empreinte', 'ADN', 'Sang', 'Fibre', 'Stupéfiant', 'Document', 'Téléphone', 'Photo / vidéo', 'Objet', 'Autre' }
-Config.SealPrefix = 'SC-'
+LspdConfig.EvidenceTypes = { 'Arme', 'Douille', 'Empreinte', 'ADN', 'Sang', 'Fibre', 'Stupéfiant', 'Document', 'Téléphone', 'Photo / vidéo', 'Objet', 'Autre' }
+LspdConfig.SealPrefix = 'SC-'
 
 -- Analyses scientifiques (FSU / NU) : mini-jeu associé
-Config.Analyses = {
+LspdConfig.Analyses = {
     { key = 'empreinte_rec', label = 'Reconstitution d\'empreinte', game = 'puzzle' },
     { key = 'empreinte_cmp', label = 'Comparaison d\'empreintes',  game = 'match' },
     { key = 'adn',           label = 'Analyse ADN',                game = 'sequence' },
@@ -180,8 +180,8 @@ Config.Analyses = {
 }
 
 -- Substances (NU) : réactions colorées des réactifs (jeu de rôle, simulé)
-Config.Reagents = { 'Marquis', 'Mecke', 'Simon', 'Scott', 'Ehrlich' }
-Config.Substances = {
+LspdConfig.Reagents = { 'Marquis', 'Mecke', 'Simon', 'Scott', 'Ehrlich' }
+LspdConfig.Substances = {
     { key = 'cocaine',   label = 'Cocaïne',       colors = { '#cbd5e1', '#cbd5e1', '#cbd5e1', '#2563eb', '#cbd5e1' } },
     { key = 'heroine',   label = 'Héroïne',       colors = { '#7e22ce', '#15803d', '#cbd5e1', '#cbd5e1', '#cbd5e1' } },
     { key = 'mdma',      label = 'MDMA',          colors = { '#111827', '#1e3a8a', '#1d4ed8', '#cbd5e1', '#cbd5e1' } },
@@ -190,11 +190,11 @@ Config.Substances = {
     { key = 'cannabis',  label = 'Cannabis',      colors = { '#cbd5e1', '#cbd5e1', '#cbd5e1', '#cbd5e1', '#cbd5e1' } },
 }
 -- Objets d'inventaire reconnus comme substances (saisie → échantillon)
-Config.SubstanceItems = { cokebaggy = 'cocaine', coke_brick = 'cocaine', heroin = 'heroine', meth = 'meth', xtcbaggy = 'mdma',
+LspdConfig.SubstanceItems = { cokebaggy = 'cocaine', coke_brick = 'cocaine', heroin = 'heroine', meth = 'meth', xtcbaggy = 'mdma',
     weed_brick = 'cannabis', joint = 'cannabis', weed = 'cannabis', lsd = 'lsd' }
 
 -- Mini-jeux (paramètres modifiables dans /lspd_admin › Contenus)
-Config.Minigames = {
+LspdConfig.Minigames = {
     chrono = { maxSeconds = 180, minEvents = 3, xp = 30 },
     alcotest = { holdMs = 4000, tolerance = 0.12, xp = 5 },
     analysis = { seconds = 90, xp = 25 },
@@ -202,10 +202,10 @@ Config.Minigames = {
 }
 
 -- Alcootest : seuils (g/L de sang ; affichage en mg/L d'air expiré = g/L / 2)
-Config.Alcohol = { legal = 0.5, offence = 0.8 }
+LspdConfig.Alcohol = { legal = 0.5, offence = 0.8 }
 
 -- Expérience (§12) : points par action, seuils de niveau. N'accorde JAMAIS de grade.
-Config.XP = {
+LspdConfig.XP = {
     actions = { report = 10, case_create = 15, case_close = 40, evidence = 8, analysis = 25, pv = 5, alcotest = 5, minigame = 15, training = 50, operation = 30 },
     levels = { 0, 100, 250, 500, 900, 1400, 2000, 3000 },
     -- Éligibilité à une promotion (indicative) : XP générale et ancienneté minimum (jours) par tier visé
@@ -214,7 +214,7 @@ Config.XP = {
 }
 
 -- Formations (catalogue de départ)
-Config.Trainings = {
+LspdConfig.Trainings = {
     { key = 'initiale', label = 'Formation initiale', mandatory = true, validityDays = 0 },
     { key = 'conduite', label = 'Conduite d\'intervention', mandatory = false, validityDays = 180 },
     { key = 'tir',      label = 'Qualification au tir', mandatory = true, validityDays = 90 },
@@ -226,7 +226,7 @@ Config.Trainings = {
 
 -- Registres par section (formulaires modifiables, champs ajoutables)
 -- type : text | textarea | number | select (options) | date
-Config.Registries = {
+LspdConfig.Registries = {
     { key = 'etablissements', section = 'VU', label = 'Registre des établissements', fields = {
         { key = 'nom', label = 'Nom', type = 'text', required = true }, { key = 'adresse', label = 'Adresse', type = 'text' },
         { key = 'type', label = 'Type', type = 'select', options = { 'Club', 'Bar', 'Salon', 'Hôtel', 'Autre' } },
@@ -247,10 +247,10 @@ Config.Registries = {
 }
 
 -- Opérations (SWAT, VU sous couverture, toute section)
-Config.OperationKinds = { 'Intervention à haut risque', 'Prise d\'otages', 'Sauvetage', 'Opération tactique', 'Sous couverture', 'Surveillance', 'Appui' }
+LspdConfig.OperationKinds = { 'Intervention à haut risque', 'Prise d\'otages', 'Sauvetage', 'Opération tactique', 'Sous couverture', 'Surveillance', 'Appui' }
 
 -- Exercices tactiques (SWAT) : scénarios de décision (modifiables)
-Config.TacticalScenarios = {
+LspdConfig.TacticalScenarios = {
     { q = 'Un suspect armé se retranche dans un appartement avec un otage. Première action ?',
       a = { 'Entrée immédiate en force', 'Périmètre, négociation, préparation de l\'assaut', 'Attendre sans bouclage' }, good = 2 },
     { q = 'Une porte est piégée. L\'équipe doit entrer.', a = { 'Brèche par une autre ouverture', 'Ouvrir à la main', 'Tirer dans la serrure' }, good = 1 },
@@ -259,21 +259,21 @@ Config.TacticalScenarios = {
 }
 
 -- Objets d'inventaire (déclarés dans elyzea_inventory/shared/items.lua)
-Config.Items = {
+LspdConfig.Items = {
     badge = 'lspd_badge', card = 'lspd_card',
     carnet = 'carnet_pv', crayon = 'crayon', alcotest = 'ethylotest',
 }
-Config.ShowDistance = 3.0
-Config.AutoReplaceBadges = true   -- grade / section changé : anciens objets retirés de l'inventaire et nouveaux donnés (si en ligne)
+LspdConfig.ShowDistance = 3.0
+LspdConfig.AutoReplaceBadges = true   -- grade / section changé : anciens objets retirés de l'inventaire et nouveaux donnés (si en ligne)
 
 -- Photos (pellicule) : capture d'écran via screencapture / screenshot-basic
-Config.Photos = { command = 'lspd_photo', maxPerAgent = 60, quality = 0.7, width = 960 }
+LspdConfig.Photos = { command = 'lspd_photo', maxPerAgent = 60, quality = 0.7, width = 960 }
 
--- Carte de Los Santos (image satellite d'elyzea_police, mêmes bornes que Config.MapImage)
-Config.Map = { image = 'https://cfx-nui-elyzea_police/html/img/map.jpg', minX = -5661.2, maxX = 6694.0, minY = -4058.5, maxY = 8429.3 }
+-- Carte de Los Santos (image satellite d'elyzea_police, mêmes bornes que LspdConfig.MapImage)
+LspdConfig.Map = { image = 'https://cfx-nui-elyzea_police/html/img/map.jpg', minX = -5661.2, maxX = 6694.0, minY = -4058.5, maxY = 8429.3 }
 
 -- Messages automatiques (téléphone de service). %s remplacés dans l'ordre indiqué.
-Config.Messages = {
+LspdConfig.Messages = {
     sender = 'Administration LSPD',
     welcome = 'Nouveau compte informatique\nBienvenue au sein du Los Santos Police Department.\nVotre compte informatique a été créé.\nIdentifiant : %s\nCode personnel : %s\nConservez ces informations confidentielles. Vous pouvez accéder à votre session depuis n\'importe quel ordinateur du LSPD. Changez votre code à la première connexion.',
     reset = 'Votre code personnel a été réinitialisé par %s.\nIdentifiant : %s\nNouveau code : %s\nChangez-le à la prochaine connexion.',

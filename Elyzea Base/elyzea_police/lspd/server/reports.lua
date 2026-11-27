@@ -20,7 +20,7 @@ end
 L.A.reports = { fn = function(_, d, ctx)
     if Tool(ctx) < 1 then return { error = 'Accès aux rapports refusé.' } end
     local where, p = { '1 = 1' }, {}
-    local kinds = L.Setting('reportKinds') or Config.ReportKinds
+    local kinds = L.Setting('reportKinds') or LspdConfig.ReportKinds
     if kinds[d.kind] then where[#where + 1] = '`kind` = ?' p[#p + 1] = d.kind end
     if d.mine then where[#where + 1] = '`author_cid` = ?' p[#p + 1] = ctx.cid end
     if tonumber(d.dossier) then where[#where + 1] = '`dossier_id` = ?' p[#p + 1] = tonumber(d.dossier) end
@@ -47,7 +47,7 @@ end }
 
 L.A.reportSave = { fn = function(_, d, ctx)
     if Tool(ctx) < 2 then return { error = 'Votre grade ne permet pas de rédiger un rapport.' } end
-    local kinds = L.Setting('reportKinds') or Config.ReportKinds
+    local kinds = L.Setting('reportKinds') or LspdConfig.ReportKinds
     local kind = kinds[d.kind] and d.kind or 'intervention'
     local title = L.Clean(d.title, 140)
     local body = L.Clean(d.body, 20000)
@@ -89,7 +89,7 @@ RegisterNetEvent('elyzea_lspd:server:photo', function(data, caption, place)
         return L.Notify(src, 'Photo refusée (format ou taille).', 'error')
     end
     local n = tonumber(MySQL.scalar.await('SELECT COUNT(*) FROM `lspd_photos` WHERE `citizenid` = ?', { cid })) or 0
-    if n >= (Config.Photos.maxPerAgent or 60) then return L.Notify(src, 'Pellicule pleine : supprimez des photos depuis un ordinateur du LSPD.', 'error') end
+    if n >= (LspdConfig.Photos.maxPerAgent or 60) then return L.Notify(src, 'Pellicule pleine : supprimez des photos depuis un ordinateur du LSPD.', 'error') end
     local id = MySQL.insert.await('INSERT INTO `lspd_photos` (`citizenid`, `data`, `caption`, `place`) VALUES (?, ?, ?, ?)', { cid, data, L.Clean(caption, 200), L.Clean(place, 140) })
     L.Notify(src, ('Photo n°%d enregistrée dans votre pellicule LSPD.'):format(id), 'success')
 end)

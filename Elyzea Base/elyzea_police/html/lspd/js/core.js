@@ -2,7 +2,11 @@
    LSPD-OS · outils communs : requêtes, échappement, fenêtres, messages
    Toute donnée affichée passe par esc() : rien n'est injecté tel quel.
    ===================================================================== */
-const RES = typeof GetParentResourceName === 'function' ? GetParentResourceName() : 'elyzea_lspd';
+// Page chargée dans un cadre de l'interface d'elyzea_police (html/lspd_bridge.js) : nom de la ressource lu dans la page parente
+const RES = (() => {
+  try { if (window.parent !== window && typeof window.parent.GetParentResourceName === 'function') return window.parent.GetParentResourceName(); } catch (e) { /* aperçu */ }
+  return typeof GetParentResourceName === 'function' ? GetParentResourceName() : 'elyzea_police';
+})();
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 const esc = (v) => String(v ?? '').replace(/[&<>"'`]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '`': '&#96;' })[c]);
@@ -12,7 +16,7 @@ const S = { me: null, cfg: null, view: null, arg: null, computer: '', admin: fal
 async function post(name, data) {
   if (window.__LSPD_MOCK) return window.__LSPD_MOCK(name, data || {});
   try {
-    const r = await fetch(`https://${RES}/${name}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data || {}) });
+    const r = await fetch(`https://${RES}/lspd_${name}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data || {}) });
     return await r.json();
   } catch (e) { return { error: 'Interface hors ligne.' }; }
 }
@@ -188,3 +192,18 @@ document.addEventListener('keydown', (e) => {
   if (!$('#overlay').classList.contains('hidden')) return FIELD.hide();
   if (!$('#os').classList.contains('hidden')) return S.admin ? ADMIN.hide() : OS.close();
 });
+
+// Le cadre ne prend la souris et le clavier que lorsqu'un écran du LSPD est affiché (sinon l'interface de la police reste utilisable)
+(() => {
+  if (window.parent === window) return;
+  let last = null;
+  const check = () => {
+    const on = ['#os', '#overlay', '#modal'].some((s) => { const el = document.querySelector(s); return el && !el.classList.contains('hidden'); });
+    if (on === last) return;
+    last = on;
+    try { window.parent.postMessage({ __lspdActive: on }, '*'); } catch (e) { /* aperçu */ }
+  };
+  const mo = new MutationObserver(check);
+  ['#os', '#overlay', '#modal'].forEach((s) => { const el = document.querySelector(s); if (el) mo.observe(el, { attributes: true, attributeFilter: ['class'] }); });
+  check();
+})();

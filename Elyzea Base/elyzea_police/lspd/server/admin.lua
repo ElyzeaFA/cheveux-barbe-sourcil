@@ -22,8 +22,8 @@ A.overview = { fn = function()
     local settings = {}
     for k in pairs(L.DEFAULTS) do settings[k] = L.Setting(k) end
     if not settings.offenses then settings.offenses = L.Offenses() end
-    return { grades = grades, sections = L.SectionList(), computers = L.ComputerList(), settings = settings, counts = counts, caps = Config.Caps, tiers = Config.Tiers,
-        tools = Config.Tools, map = Config.Map, jobs = Config.Jobs }
+    return { grades = grades, sections = L.SectionList(), computers = L.ComputerList(), settings = settings, counts = counts, caps = LspdConfig.Caps, tiers = LspdConfig.Tiers,
+        tools = LspdConfig.Tools, map = LspdConfig.Map, jobs = LspdConfig.Jobs }
 end }
 
 -- ---------------------------------------------------------------------
@@ -33,11 +33,11 @@ A.gradeRule = { fn = function(src, d)
     local g = L.GradeById(d.id)
     if not g then return { error = 'Grade introuvable.' } end
     local tier
-    for _, t in ipairs(Config.Tiers) do if t.key == d.tier then tier = t.key end end
+    for _, t in ipairs(LspdConfig.Tiers) do if t.key == d.tier then tier = t.key end end
     if not tier then return { error = 'Rôle officiel inconnu.' } end
     local caps = {}
     if d.resetCaps then caps = L.TierCaps(tier)
-    else for _, c in ipairs(Config.Caps) do if type(d.caps) == 'table' and d.caps[c.key] then caps[c.key] = true end end end
+    else for _, c in ipairs(LspdConfig.Caps) do if type(d.caps) == 'table' and d.caps[c.key] then caps[c.key] = true end end end
     L.SaveRule(g.id, tier, caps)
     L.Audit(Staff(src), 'Admin : droits du grade', 'grade', g.id, ('%s → %s'):format(g.name, tier), true)
     return { ok = true, message = 'Droits du grade enregistrés.' }
@@ -46,16 +46,16 @@ end }
 -- Hiérarchie officielle (§4) : 14 grades créés dans elyzea_police, agents reclassés par rang
 A.installOfficial = { fn = function(src, d)
     if d.confirm ~= true then return { error = 'Confirmation requise.' } end
-    local job = L.Has(Config.Jobs, d.job) and d.job or Config.Jobs[1]
+    local job = L.Has(LspdConfig.Jobs, d.job) and d.job or LspdConfig.Jobs[1]
     local current = {}
     for _, g in ipairs(L.Grades()) do if g.job == job then current[#current + 1] = g end end
-    local match = Rules.MatchTiers(current, Config.Tiers)
+    local match = Rules.MatchTiers(current, LspdConfig.Tiers)
     local mapping, levels = {}, {}
-    for i, t in ipairs(Config.Tiers) do levels[t.key] = i end
+    for i, t in ipairs(LspdConfig.Tiers) do levels[t.key] = i end
     for id, tier in pairs(match) do mapping[id] = levels[tier] end
     L.Admin.snapshot.fn(src, { label = 'Avant installation de la hiérarchie officielle' })
     local list = {}
-    for i, t in ipairs(Config.Tiers) do list[#list + 1] = { name = t.name, level = i, tier = t.key } end
+    for i, t in ipairs(LspdConfig.Tiers) do list[#list + 1] = { name = t.name, level = i, tier = t.key } end
     local ok, res = L.Police('InstallGrades', job, list, mapping, L.StaffName(src))
     if ok ~= true then return { error = res or 'Installation impossible (elyzea_police).' } end
     -- Règles des nouveaux grades : celles de leur rôle officiel
@@ -77,7 +77,7 @@ A.sectionSave = { fn = function(src, d)
     local label = L.Clean(d.label, 80)
     if #label < 2 then return { error = 'Nom de la section ?' } end
     local tools = {}
-    for _, t in ipairs(Config.Tools) do tools[t.key] = L.Int(type(d.tools) == 'table' and d.tools[t.key], 0, 3, 0) end
+    for _, t in ipairs(LspdConfig.Tools) do tools[t.key] = L.Int(type(d.tools) == 'table' and d.tools[t.key], 0, 3, 0) end
     local cats = nil
     if type(d.categories) == 'table' then
         cats = {}
@@ -167,7 +167,7 @@ A.computerSave = { fn = function(src, d)
     if #name < 2 then return { error = 'Nom de l\'ordinateur ?' } end
     local secs = {}
     for _, s in ipairs(type(d.sections) == 'table' and d.sections or {}) do if L.sections[s] then secs[#secs + 1] = s end end
-    local radius = math.max(0.5, math.min(10.0, tonumber(d.radius) or Config.Computers.defaultRadius))
+    local radius = math.max(0.5, math.min(10.0, tonumber(d.radius) or LspdConfig.Computers.defaultRadius))
     local x, y, z = tonumber(d.x), tonumber(d.y), tonumber(d.z)
     if d.here then local c = L.Coords(src) if c then x, y, z = c.x, c.y, c.z end end
     local id = tostring(d.id or '')
@@ -350,7 +350,7 @@ A.restore = { fn = function(src, d)
     return { ok = true, message = ('Configuration « %s » restaurée.'):format(r.label) }
 end }
 
-RegisterCommand(Config.Admin.command, function(src)
+RegisterCommand(LspdConfig.Admin.command, function(src)
     if src == 0 then return print('[LSPD] Commande en jeu uniquement.') end
     if not L.IsStaff(src) then return L.Notify(src, 'Réservé au staff (permission « lspd_admin »).', 'error') end
     TriggerClientEvent('elyzea_lspd:client:admin', src)

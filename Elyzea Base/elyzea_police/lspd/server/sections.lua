@@ -159,7 +159,7 @@ end }
 L.tactical = {}
 L.A.tacticalStart = { fn = function(src, _, ctx)
     if Rules.SectionLevel(ctx, 'SWAT') < 1 then return { error = 'Exercices réservés au SWAT.' } end
-    local sc = L.Setting('tactical') or Config.TacticalScenarios
+    local sc = L.Setting('tactical') or LspdConfig.TacticalScenarios
     local qs = {}
     for i, s in ipairs(sc) do qs[#qs + 1] = { i = i, q = s.q, a = s.a } end
     L.tactical[src] = { started = os.time(), n = #qs }
@@ -170,7 +170,7 @@ L.A.tacticalSubmit = { fn = function(src, d, ctx)
     local g = L.tactical[src]
     L.tactical[src] = nil
     if not g then return { error = 'Aucun exercice en cours.' } end
-    local sc = L.Setting('tactical') or Config.TacticalScenarios
+    local sc = L.Setting('tactical') or LspdConfig.TacticalScenarios
     local good, details = 0, {}
     local ans = type(d.answers) == 'table' and d.answers or {}
     for i, s in ipairs(sc) do

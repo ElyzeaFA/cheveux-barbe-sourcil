@@ -5,7 +5,7 @@
 --  Ces actions se font hors ordinateur : callback « lspd:field ».
 -- =====================================================================
 local inv = exports.elyzea_inventory
-local I = Config.Items
+local I = LspdConfig.Items
 local F = {}
 L.alco = {}
 
@@ -17,7 +17,7 @@ local function Inv(fn, ...)
     return r, r2
 end
 local function Count(src, item) return tonumber(Inv('GetItemCount', src, item)) or 0 end
-local function OnDuty(src) local ok, r = pcall(function() return exports.elyzea_police:IsOnDuty(src) end) return ok and r == true end
+local function OnDuty(src) local ok, r = pcall(function() return PoliceLspd.IsOnDuty(src) end) return ok and r == true end
 
 local function Nearby(src, dist)
     local me = L.Coords(src)
@@ -101,7 +101,7 @@ function F.alcoStart(src, d)
     local target = tonumber(d.target)
     if not target then local n = Nearby(src, 3.0)[1] target = n and n.id end
     if not target or not Near(src, target, 3.0) then return { error = 'Personne à contrôler à moins de 3 m.' } end
-    local mg = L.Setting('minigames').alcotest or Config.Minigames.alcotest
+    local mg = L.Setting('minigames').alcotest or LspdConfig.Minigames.alcotest
     L.alco[src] = { target = target, started = GetGameTimer(), hold = mg.holdMs or 4000 }
     TriggerClientEvent('elyzea_lspd:client:alcoTarget', target, mg.holdMs or 4000)
     return { ok = true, holdMs = mg.holdMs or 4000, tolerance = mg.tolerance or 0.12, target = target }
@@ -133,7 +133,7 @@ function F.alcoEnd(src, d)
     local err = (100 - quality) / 100 * 0.05 * (math.random() * 2 - 1)
     local measured = math.max(0, math.floor((bac + (bac > 0 and err or 0)) * 100 + 0.5) / 100)
     local breath = math.floor(measured / 2 * 100 + 0.5) / 100
-    local th = L.Setting('alcohol') or Config.Alcohol
+    local th = L.Setting('alcohol') or LspdConfig.Alcohol
     local verdict = measured < (th.legal or 0.5) and 'negatif' or (measured < (th.offence or 0.8) and 'contravention' or 'delit')
     local name = L.CharName(g.target)
     MySQL.insert.await([[INSERT INTO `lspd_alcotests` (`citizenid`, `name`, `bac`, `breath`, `verdict`, `quality`, `officer_cid`, `officer_name`, `place`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)]],
@@ -212,7 +212,7 @@ end
 function L.ReplaceBadges(cid, reason)
     local n = L.RevokeBadges(cid, reason)
     if n == 0 then return end
-    if Config.AutoReplaceBadges and L.SrcOf(cid) and L.Emp(cid) then
+    if LspdConfig.AutoReplaceBadges and L.SrcOf(cid) and L.Emp(cid) then
         L.IssueBadges('Système (' .. reason .. ')', cid)
     else
         L.NotifyAgent(cid, 'personnel', 'Votre carte professionnelle et votre insigne ne sont plus valides : faites-les régénérer par un supérieur.', nil, true)
@@ -265,7 +265,7 @@ end
 function F.show(src, d)
     local it = Inv('GetSlot', src, L.Int(d.slot, 1, 200, 0))
     if not it or (it.name ~= I.badge and it.name ~= I.card) then return { error = 'Objet introuvable.' } end
-    local n = Nearby(src, Config.ShowDistance or 3.0)[1]
+    local n = Nearby(src, LspdConfig.ShowDistance or 3.0)[1]
     if not n then return { error = 'Personne à proximité.' } end
     TriggerClientEvent('elyzea_lspd:client:card', n.id, CardPayload(it.metadata or {}), src)
     return { ok = true, message = 'Vous présentez ' .. (it.name == I.badge and 'votre insigne.' or 'votre carte professionnelle.') }

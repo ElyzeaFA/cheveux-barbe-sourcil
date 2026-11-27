@@ -1,11 +1,21 @@
-# elyzea_lspd — LSPD Elyzea : système informatique, administratif et opérationnel
+# LSPD Elyzea : système informatique, administratif et opérationnel (dans `elyzea_police`)
 
-Réalisation du cahier des charges « LSPD Elyzea v2.0 ». Ressource **autonome** branchée sur l'existant, sans rien recréer :
+Réalisation du cahier des charges « LSPD Elyzea v2.0 ». Il fait **partie de la ressource `elyzea_police`** (même métier) :
+
+| Où | Contenu |
+|---|---|
+| `elyzea_police/lspd/config.lua` | réglages du système informatique (`LspdConfig`, séparés de `Config` de la police) |
+| `elyzea_police/lspd/server/`, `lspd/client/`, `lspd/shared/`, `lspd/data/` | code du LSPD |
+| `elyzea_police/html/lspd/` | interface de l'ordinateur, du terrain et de `/lspd_admin` (chargée dans un cadre de la page de la police par `html/lspd_bridge.js`) |
+| `elyzea_police/server/lspd.lua` | pont police ↔ LSPD (agents, grades, amendes) |
+| `elyzea_police/lspd/sql`, `lspd/docs`, `lspd/tests` | installation manuelle, dossiers GMU d'origine, tests |
+
+Ce qu'il utilise :
 
 | Besoin du cahier des charges | Ressource existante utilisée |
 |---|---|
 | Framework, personnages, métier LSPD | `elyzea_core` |
-| Agents, grades, matricules, recrutement | `elyzea_police` (reste la référence ; nouveaux exports dans `server/lspd.lua`) |
+| Agents, grades, matricules, recrutement | `elyzea_police` (reste la référence ; pont dans `server/lspd.lua`) |
 | Téléphone de service | `elyzea_jobphone` (messages automatiques « Administration LSPD », photos dans les messages) |
 | Inventaire (insigne, carte, carnet, crayon, éthylotest) | `elyzea_inventory` (objets ajoutés dans `shared/items.lua`) |
 | Base de données | `@elyzea_core/lib/MySQL.lua` |
@@ -17,7 +27,7 @@ Réalisation du cahier des charges « LSPD Elyzea v2.0 ». Ressource **autonome*
 | PC posés avec l'éditeur | props au rôle `police_pc` (`noirx_police_laptop_prop`) repris comme ordinateurs |
 
 ## Installation
-1. `server.cfg` : `ensure elyzea_lspd` **après** `elyzea_police`, `elyzea_inventory`, `admin_menu` et `elyzea_jobphone` (déjà ajouté).
+1. Rien à ajouter dans `server.cfg` : il démarre avec `ensure elyzea_police`. **Si tu avais l'ancienne ressource `elyzea_lspd`, supprime son dossier et sa ligne `ensure elyzea_lspd`** (sinon le système tournerait deux fois). Les données (`lspd_*`) sont gardées. `ensure screencapture` doit être actif (photos).
 2. Les tables (`lspd_*`) se créent au démarrage (`sql/install.sql` pour une installation manuelle).
 3. Staff : permission **« LSPD : système informatique »** (`lspd_admin`) dans l'éditeur de grades d'admin_menu (donnée au SuperAdmin au premier démarrage), ou ACE `add_ace group.admin elyzea.lspd.admin allow`.
 4. `/lspd_admin` :
@@ -57,21 +67,22 @@ Réalisation du cahier des charges « LSPD Elyzea v2.0 ». Ressource **autonome*
 
 ## Exports serveur
 ```lua
-exports.elyzea_lspd:IsLoggedIn(src)
-exports.elyzea_lspd:GetAgentContext(citizenid)
-exports.elyzea_lspd:DossierLevel(citizenid, dossierId)       -- 0 à 4
-exports.elyzea_lspd:AddEvidence({ type = 'Douille', place = 'Grove Street' }, { source = citizenidDuTireur })
-exports.elyzea_lspd:NotifyAgent(citizenid, 'texte')
-exports.elyzea_lspd:AddXp(citizenid, 'report', 'CID', 'motif')
-exports.elyzea_lspd:IsBadgeValid(serial)
+exports.elyzea_police:IsLoggedIn(src)
+exports.elyzea_police:GetAgentContext(citizenid)
+exports.elyzea_police:DossierLevel(citizenid, dossierId)       -- 0 à 4
+exports.elyzea_police:AddEvidence({ type = 'Douille', place = 'Grove Street' }, { source = citizenidDuTireur })
+exports.elyzea_police:NotifyAgent(citizenid, 'texte')
+exports.elyzea_police:AddXp(citizenid, 'report', 'CID', 'motif')
+exports.elyzea_police:IsBadgeValid(serial)
 ```
 
 ## Tests hors jeu
-- `python3 tests/run_lspd_sim.py <socket MariaDB>` : vrais fichiers serveur sur une vraie base, critères du §17, puis redémarrage (108 vérifications).
-- `NODE_PATH=$(npm root -g) node tests/ui_lspd.cjs` : aperçu de l'interface dans Chromium (8 vérifications, captures dans `tests/shots`).
+- `python3 lspd/tests/run_lspd_sim.py <socket MariaDB>` : vrais fichiers serveur sur une vraie base, critères du §17, puis redémarrage (108 vérifications).
+- `NODE_PATH=$(npm root -g) node lspd/tests/ui_lspd.cjs` : aperçu de l'interface dans Chromium (8 vérifications).
+- `NODE_PATH=$(npm root -g) node lspd/tests/ui_bridge.cjs` : l'interface LSPD dans la page de la police (cadre, souris, requêtes `lspd_…`), 11 vérifications.
 
 ## Limites connues
 - **Non testé sur un serveur FiveM** : code serveur testé hors jeu, interface prévisualisée dans un navigateur ; animations, capture d'écran et objets à vérifier en jeu.
-- Les exports ajoutés à `elyzea_police` (`SetEmployeeGrade`, `InstallGrades`, `IssueFine`) et `SystemMessage` d'`elyzea_jobphone` sont imités dans les tests, pas exécutés avec les vrais fichiers.
+- Le pont police (`SetEmployeeGrade`, `InstallGrades`, `IssueFine`) et `SystemMessage` d'`elyzea_jobphone` sont imités dans les tests (relus contre le vrai code : fonctions et paramètres concordent).
 - Transmission de photos par le téléphone : un lien d'image (https) s'affiche en vignette ; les photos de la pellicule se partagent via l'ordinateur (notification sur le téléphone).
 - Les zones GMU importées sont des emprises **indicatives** autour du point d'ancrage cité par chaque dossier, à affiner sur la carte.

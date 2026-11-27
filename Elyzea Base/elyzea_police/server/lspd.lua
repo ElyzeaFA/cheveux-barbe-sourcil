@@ -1,13 +1,17 @@
 -- =====================================================================
---  ELYZEA POLICE - pont vers le système informatique LSPD (elyzea_lspd)
+--  ELYZEA POLICE - pont vers le système informatique LSPD (dossier lspd/)
 --  La police reste la référence des agents, grades et matricules :
---  elyzea_lspd lit ici et applique les changements de grade par ces exports
+--  le LSPD (dossier lspd/) lit ici et applique les changements de grade par ces exports
 --  (mêmes fonctions que la tablette : core, téléphone, journal mis à jour).
 --  Événement serveur émis à chaque mouvement du personnel :
 --    TriggerEvent('elyzea_police:employee', kind, citizenid, info)
 --    kind = 'hired' | 'grade' | 'transfer' | 'removed'
 -- =====================================================================
 local P = Police
+-- Fonctions du pont : appelées directement par le LSPD (même ressource) et exportées pour les autres ressources
+PoliceLspd = PoliceLspd or {}
+local function Export(name, fn) PoliceLspd[name] = fn exports(name, fn) end
+PoliceLspd.IsOnDuty = function(src) return P.OnDuty(tonumber(src)) end
 
 -- Unité du téléphone de service d'une agence (même règle que server/phone.lua)
 local function Unit(job) return job == Config.Job.name and GetCurrentResourceName() or (GetCurrentResourceName() .. ':' .. job) end
@@ -18,26 +22,26 @@ local function EmpView(e)
         recruited = e.recruited, unit = Unit(e.job), agency = P.AgencyLabel(e.job) }
 end
 
-exports('IsReady', function() return P.ready == true end)
-exports('GetEmployee', function(cid) local e = P.employees[tostring(cid or '')] return e and EmpView(e) or nil end)
-exports('GetEmployees', function(job)
+Export('IsReady', function() return P.ready == true end)
+Export('GetEmployee', function(cid) local e = P.employees[tostring(cid or '')] return e and EmpView(e) or nil end)
+Export('GetEmployees', function(job)
     local out = {}
     for _, e in pairs(P.employees) do if not job or e.job == job then out[#out + 1] = EmpView(e) end end
     return out
 end)
-exports('GetGrades', function(job)
+Export('GetGrades', function(job)
     local out = {}
     for _, g in ipairs(P.SortedGrades(job)) do out[#out + 1] = { id = g.id, job = g.job, name = g.name, level = g.level } end
     return out
 end)
-exports('GetOffenses', function() return Config.Fines.offenses end)
-exports('GetMaxFine', function() return Config.Fines.maxAmount end)
-exports('GetAlerts', function(job)
+Export('GetOffenses', function() return Config.Fines.offenses end)
+Export('GetMaxFine', function() return Config.Fines.maxAmount end)
+Export('GetAlerts', function(job)
     return { general = P.GeneralAlertList and P.GeneralAlertList(job) or {}, agent = P.AgentAlertList and P.AgentAlertList(job) or {} }
 end)
 
--- Changement de grade décidé dans elyzea_lspd (droits vérifiés par elyzea_lspd)
-exports('SetEmployeeGrade', function(cid, gradeId, actorName, reason)
+-- Changement de grade décidé dans le LSPD (droits vérifiés par lspd/shared/rules.lua)
+Export('SetEmployeeGrade', function(cid, gradeId, actorName, reason)
     local e = P.employees[tostring(cid or '')]
     if not e then return false, 'Agent introuvable.' end
     local g = P.grades[tonumber(gradeId) or 0]
@@ -54,15 +58,15 @@ exports('SetEmployeeGrade', function(cid, gradeId, actorName, reason)
     return true
 end)
 
--- Contravention (carnet de PV d'elyzea_lspd) : due, payable avec /amendes
-exports('IssueFine', function(officerSrc, cid, name, offense, amount, reason)
+-- Contravention (carnet de PV du LSPD) : due, payable avec /amendes
+Export('IssueFine', function(officerSrc, cid, name, offense, amount, reason)
     if P.IssueFine then return P.IssueFine(tonumber(officerSrc), cid, name, offense, amount, reason) end
     return nil
 end)
 
 -- Hiérarchie officielle : nouveaux grades (list = { {name, level, tier} }) et reclassement
 -- mapping = { [ancien gradeId] = nouveau niveau }. Les anciens grades sont supprimés.
-exports('InstallGrades', function(job, list, mapping, byName)
+Export('InstallGrades', function(job, list, mapping, byName)
     if not P.agencies[job] then return false, 'Agence inconnue.' end
     if type(list) ~= 'table' or #list < 2 then return false, 'Liste de grades invalide.' end
     local old = P.SortedGrades(job)

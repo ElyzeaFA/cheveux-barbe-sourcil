@@ -391,10 +391,11 @@ Ely.notify({ description = 'Bonjour', type = 'success' })   -- avec shared_scrip
 
 ---
 
-## 12. LSPD : système informatique (`elyzea_lspd`)
+## 12. LSPD : système informatique (dans `elyzea_police`)
 
 Ordinateurs du LSPD (E devant un poste), comptes personnels avec identifiants envoyés sur le téléphone de service,
 sections (PD, CID, GMU, NU, VU, SWAT, IAD, FSU), dossiers Confidentiel / Secret / Top Secret avec partages individuels,
 personnel (promotions, carrière, badges), preuves et chaîne de conservation, base GMU avec carte des territoires, mini-jeux.
 Après le premier démarrage : `/lspd_admin` (permission admin_menu « LSPD : système informatique »).
-Mode d'emploi complet : [`Elyzea Base/elyzea_lspd/README.md`](Elyzea%20Base/elyzea_lspd/README.md).
+Il fait partie de la ressource `elyzea_police` (dossier `lspd/`) : pas de ressource séparée.
+Mode d'emploi complet : [`Elyzea Base/elyzea_police/lspd/README.md`](Elyzea%20Base/elyzea_police/lspd/README.md).

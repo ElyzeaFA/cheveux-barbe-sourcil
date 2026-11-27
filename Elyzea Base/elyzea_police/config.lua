@@ -117,7 +117,7 @@ Config.MapImage = { file = 'img/map.jpg', minX = -5661.2, maxX = 6694.0, minY = 
 
 -- Grades du premier démarrage (level : hiérarchie, plus grand = plus haut) :
 -- hiérarchie officielle du LSPD Elyzea (cahier des charges §4). Les droits du système
--- informatique (dossiers, Top Secret, personnel) se règlent dans elyzea_lspd (/lspd_admin).
+-- informatique (dossiers, Top Secret, personnel) se règlent dans le LSPD (/lspd_admin, réglages : lspd/config.lua).
 -- Serveur déjà installé avec d'autres grades : /lspd_admin › Grades › « Installer la hiérarchie officielle ».
 -- salary : $ par heure de service, versés par la direction (tablette › Finance), modifiable en jeu
 local BASE = { 'duty', 'alt', 'cuff', 'escort', 'vehicle', 'veh_inspect', 'alerts_receive', 'alert_agent', 'tablet', 'search', 'wanted_view', 'reports_view' }

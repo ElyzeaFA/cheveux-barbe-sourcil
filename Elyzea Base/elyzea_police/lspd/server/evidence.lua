@@ -6,9 +6,9 @@
 --    serveur ; le mini-jeu ne sert qu'à mesurer la qualité de l'analyse.
 -- =====================================================================
 local STEPS, ORDER = {}, {}
-for i, s in ipairs(Config.EvidenceSteps) do STEPS[s.key] = s ORDER[s.key] = i end
+for i, s in ipairs(LspdConfig.EvidenceSteps) do STEPS[s.key] = s ORDER[s.key] = i end
 local ANALYSES = {}
-for _, a in ipairs(Config.Analyses) do ANALYSES[a.key] = a end
+for _, a in ipairs(LspdConfig.Analyses) do ANALYSES[a.key] = a end
 L.games = {}   -- [src] = { analysis, kind, game, solution, started, tests }
 
 local function Tool(ctx) return Rules.ToolLevel(ctx, 'evidence', L.SectionTools()) end
@@ -57,7 +57,7 @@ L.A.evidenceList = { fn = function(_, d, ctx)
     return { list = list }
 end }
 
-local function NewSeal(id) return ('%s%s-%06d'):format(Config.SealPrefix, os.date('%Y'), id) end
+local function NewSeal(id) return ('%s%s-%06d'):format(LspdConfig.SealPrefix, os.date('%Y'), id) end
 
 -- Enregistrement (étapes Découverte + Enregistrement, photo facultative)
 function L.CreateEvidence(ctx, d, hidden)
@@ -223,13 +223,13 @@ L.A.analysisStart = { fn = function(src, d, ctx)
         g.solution = 'puzzle'
         out.tiles = order
     elseif def.game == 'reagent' then
-        local subs = L.Setting('substances') or Config.Substances
+        local subs = L.Setting('substances') or LspdConfig.Substances
         local truth = ev.substance
         local known = false
         for _, s in ipairs(subs) do if s.key == truth then known = true end end
         if not known then truth = subs[math.random(1, #subs)].key end
         g.solution = truth
-        out.reagents = Config.Reagents
+        out.reagents = LspdConfig.Reagents
         out.substances = {}
         for _, s in ipairs(subs) do out.substances[#out.substances + 1] = { key = s.key, label = s.label } end
     end
@@ -242,10 +242,10 @@ L.A.analysisReagent = { fn = function(src, d)
     local g = L.games[src]
     if not g or g.game ~= 'reagent' then return { error = 'Aucune analyse en cours.' } end
     local idx
-    for i, r in ipairs(Config.Reagents) do if r == d.reagent then idx = i end end
+    for i, r in ipairs(LspdConfig.Reagents) do if r == d.reagent then idx = i end end
     if not idx then return { error = 'Réactif inconnu.' } end
     g.tests = g.tests + 1
-    for _, s in ipairs(L.Setting('substances') or Config.Substances) do
+    for _, s in ipairs(L.Setting('substances') or LspdConfig.Substances) do
         if s.key == g.solution then return { color = s.colors[idx] or '#cbd5e1', tests = g.tests } end
     end
     return { color = '#cbd5e1', tests = g.tests }
@@ -273,7 +273,7 @@ L.A.analysisSubmit = { fn = function(src, d, ctx)
     elseif g.game == 'reagent' then
         local ok = d.answer == g.solution
         local label = '?'
-        for _, s in ipairs(L.Setting('substances') or Config.Substances) do if s.key == d.answer then label = s.label end end
+        for _, s in ipairs(L.Setting('substances') or LspdConfig.Substances) do if s.key == d.answer then label = s.label end end
         score = ok and math.floor(70 + timeBonus * 15 + math.max(0, 15 - (g.tests - 2) * 4) + 0.5) or math.floor(15 + timeBonus * 10)
         conclusion = ('Substance identifiée : %s (%d test(s) chimique(s)).'):format(label, g.tests)
     else
@@ -304,7 +304,7 @@ end }
 AddEventHandler('playerDropped', function() L.games[source] = nil end)
 
 -- Autres scripts : preuve enregistrée automatiquement (ex. douille avec le tireur réel)
--- exports.elyzea_lspd:AddEvidence({ type = 'Douille', description = '…', place = 'Grove Street' }, { source = citizenidDuTireur, substance = 'cocaine' })
+-- exports.elyzea_police:AddEvidence({ type = 'Douille', description = '…', place = 'Grove Street' }, { source = citizenidDuTireur, substance = 'cocaine' })
 function L.SystemEvidence(d, hidden)
     local ctx = { cid = 'system', name = 'Système', matricule = nil, caps = { global = true }, grants = {}, now = os.time() }
     return L.CreateEvidence(ctx, d or {}, hidden)

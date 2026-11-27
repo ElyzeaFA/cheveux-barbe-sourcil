@@ -11,6 +11,12 @@ Dépendance unique : `elyzea_core`. Aucune autre ressource n'est nécessaire.
 
 Tables : `police_wanted`, `police_grades`, `police_employees`, `police_admin_log`, `police_reports`, `police_report_history`, `police_fines`, `police_alerts`.
 
+## Système informatique LSPD (inclus)
+Le système informatique du LSPD fait partie de cette ressource (dossier `lspd/`, interface `html/lspd/`) : ordinateurs (**E** devant un poste),
+comptes personnels, sections, dossiers Confidentiel / Secret / Top Secret, personnel, preuves, GMU, carnet de PV, éthylotest, insigne et carte,
+pellicule (`/lspd_photo`), administration (`/lspd_admin`). Réglages : `lspd/config.lua`. Mode d'emploi : [`lspd/README.md`](lspd/README.md).
+Si tu avais l'ancienne ressource séparée `elyzea_lspd`, supprime son dossier et sa ligne `ensure` : les données sont gardées.
+
 ## Touches et commandes
 | Touche / commande | Action |
 |---|---|

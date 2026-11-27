@@ -52,7 +52,7 @@ const MOCK = () => {
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|ERR_/.test(m.text())) errors.push(m.text()); });
   await page.addInitScript(MOCK);
-  await page.goto('file://' + path.join(__dirname, '..', 'html', 'index.html'));
+  await page.goto('file://' + path.join(__dirname, '..', '..', 'html', 'lspd', 'index.html'));
   const post = (msg) => page.evaluate((m) => window.dispatchEvent(new MessageEvent('message', { data: m })), msg);
   let n = 0; const fails = []; const check = (c, l) => { n++; if (!c) fails.push(l); console.log(`  ${c ? 'ok  ' : 'ÉCHEC'} ${l}`); };
 

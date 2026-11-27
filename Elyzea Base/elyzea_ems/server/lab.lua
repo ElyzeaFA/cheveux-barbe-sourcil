@@ -252,7 +252,7 @@ P.Actions.labCancel = { perm = 'lab_analyze', fn = function(src, d)
     return { message = 'Prélèvement annulé.' }
 end }
 
--- Alcoolémie simulée actuelle (g/L de sang) d'un personnage : contrôle d'alcoolémie du LSPD (elyzea_lspd)
+-- Alcoolémie simulée actuelle (g/L de sang) d'un personnage : contrôle d'alcoolémie du LSPD (elyzea_police)
 exports('GetAlcohol', function(cid)
     if not Lab.ready or type(cid) ~= 'string' then return 0.0 end
     local ok, r = pcall(compute, cid, os.time())

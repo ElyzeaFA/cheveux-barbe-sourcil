@@ -371,7 +371,7 @@ function P.ApplyGrade(cid, grade)
         end
         P.PushState(src)
     end
-    -- Système informatique LSPD (elyzea_lspd) : historique, badges, notifications
+    -- Système informatique LSPD (dossier lspd/) : historique, badges, notifications
     TriggerEvent('elyzea_police:employee', 'grade', cid, { old = before and before.name, new = grade.name, oldLevel = before and before.level, newLevel = grade.level })
     return true
 end

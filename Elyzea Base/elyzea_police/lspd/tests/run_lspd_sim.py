@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Test hors jeu d'elyzea_lspd : VRAIS fichiers serveur (config, shared, data, server/*) sur une VRAIE base MariaDB.
+"""Test hors jeu du système informatique LSPD (elyzea_police/lspd) : VRAIS fichiers serveur (config, shared, data, server/*) sur une VRAIE base MariaDB.
    Les ressources voisines (elyzea_core, elyzea_police, elyzea_jobphone, elyzea_inventory, admin_menu) sont imitées.
    Phase 1 : critères de validation du cahier des charges (§17). Phase 2 : « redémarrage » (nouvel état Lua, même base).
    python3 tests/run_lspd_sim.py [socket MariaDB] [base]"""
@@ -16,7 +16,7 @@ boot = pymysql.connect(unix_socket=sock, user='root', autocommit=True, charset='
 boot.cursor().execute(f'DROP DATABASE IF EXISTS `{dbname}`')
 boot.cursor().execute(f'CREATE DATABASE `{dbname}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci')
 db = pymysql.connect(unix_socket=sock, user='root', database=dbname, autocommit=True, charset='utf8mb4')
-# Tables des autres ressources lues par elyzea_lspd
+# Tables des autres ressources lues par le LSPD
 for q in [
     "CREATE TABLE players (citizenid VARCHAR(50) PRIMARY KEY, charinfo TEXT, job TEXT, metadata TEXT)",
     "CREATE TABLE player_vehicles (plate VARCHAR(12) PRIMARY KEY, citizenid VARCHAR(50), vehicle VARCHAR(50), state INT DEFAULT 0)",

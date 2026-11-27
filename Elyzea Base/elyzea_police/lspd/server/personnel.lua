@@ -71,8 +71,8 @@ end }
 local function Eligibility(cid, e, a)
     local rule = L.Rule(e.gradeId)
     local idx
-    for i, t in ipairs(Config.Tiers) do if t.key == rule.tier then idx = i end end
-    local nextTier = idx and Config.Tiers[idx + 1]
+    for i, t in ipairs(LspdConfig.Tiers) do if t.key == rule.tier then idx = i end end
+    local nextTier = idx and LspdConfig.Tiers[idx + 1]
     if not nextTier then return nil end
     local req = (L.Setting('xp').eligibility or {})[nextTier.key]
     if not req then return { next = nextTier.name, manual = true } end

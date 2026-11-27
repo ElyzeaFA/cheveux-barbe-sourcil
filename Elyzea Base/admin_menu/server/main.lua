@@ -308,7 +308,7 @@ do
         Storage.save('meta', meta)
     end
     if not meta.lspd1 then
-        -- Système informatique LSPD (elyzea_lspd) : SuperAdmin (le Fondateur a toujours tout)
+        -- Système informatique LSPD (elyzea_police) : SuperAdmin (le Fondateur a toujours tout)
         if Ranks.superadmin then Ranks.superadmin.perms.lspd_admin = true end
         meta.lspd1 = true
         Storage.save('meta', meta)
