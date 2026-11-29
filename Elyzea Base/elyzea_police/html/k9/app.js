@@ -48,6 +48,7 @@ function renderHead() {
 
 function render() {
   renderHead();
+  $('#foot').classList.add('hidden');
   const d = dog();
   const menu = $('#menu');
   if (!d) {
@@ -69,6 +70,7 @@ function renderCreate() {
   // Le chien se choisit auprès du PNJ : centre cynophile (police, formation K-9) ou éleveur (groupes)
   if (sd.adopt && !sd.adopt.ok) {
     post('previewStop');
+    $('#foot').classList.add('hidden');
     $('#body').innerHTML = `<div class="adopt-lock">
         <div class="ico">${(!police || sd.adopt.trained) ? '📍' : '🎓'}</div>
         <h2>${!police ? 'Va voir l\'éleveur' : sd.adopt.trained ? 'Formation validée' : 'Formation K-9 requise'}</h2>
@@ -77,20 +79,21 @@ function renderCreate() {
           <li class="${sd.adopt.atTrainer ? 'ok' : ''}">${sd.adopt.atTrainer ? '✓' : '○'} ${police ? 'Au centre cynophile, à côté du PNJ policier' : 'Chez l\'éleveur du milieu, à côté du PNJ'}</li></ul></div>`;
     return;
   }
-  const breeds = S.data.breeds.filter(b => b.sides[S.side]);
-  S.draft = S.draft || { step: 1, breed: (breeds.find(b => b.available) || {}).id, specialty: null, name: '' };
+  const breeds = S.data.breeds.filter(b => b.sides[S.side] && b.available);
+  S.draft = S.draft || { step: 1, breed: (breeds[0] || {}).id, specialty: null, name: '' };
   const D = S.draft;
   const steps = police ? 3 : 2;
   const bar = `<div class="steps">${Array.from({ length: steps }, (_, i) => `<i class="${i < D.step ? 'on' : ''}"></i>`).join('')}</div>`;
   let html = bar, foot = '';
   if (D.step === 1) {
-    html += `<p class="hint">Choisis la race de ton chien. Chaque race est un modèle différent, avec ses points forts réels. L'aperçu s'affiche devant toi.</p>
+    html += `<p class="hint">Clique sur une race pour la choisir (double-clic : continuer). Chaque race est un modèle différent, avec ses points forts réels. L'aperçu s'affiche devant toi.</p>
       <div class="breeds">${breeds.map(b => `<button class="breed ${D.breed === b.id ? 'on' : ''} ${b.available ? '' : 'na'}" data-breed="${b.id}" ${b.available ? '' : 'disabled'}>
-        <b>${esc(b.label)}</b><span class="tag ${b.addon ? '' : 'acc'}">${b.available ? (b.addon ? 'Addon' : 'GTA V') : 'Modèle non installé'}</span>
+        <b>${esc(b.label)}</b><span class="tag ${D.breed === b.id ? 'acc' : ''}">${D.breed === b.id ? '✓ Choisi' : (b.addon ? 'Addon' : 'GTA V')}</span>
         <p>${esc(b.desc)}</p>
         <div class="traits">${Object.entries(b.traits).map(([k, v]) => `<span>${k[0].toUpperCase() + k.slice(1)}<div class="dots">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= v ? 'on' : ''}"></i>`).join('')}</div></span>`).join('')}</div></button>`).join('')}</div>
       <div class="rotate"><button class="btn" data-rot="-35">⟲ Tourner</button><button class="btn" data-rot="35">Tourner ⟳</button></div>`;
-    foot = `<button class="btn primary" id="next" ${D.breed ? '' : 'disabled'}>Continuer</button>`;
+    const cur = breeds.find(b => b.id === D.breed);
+    foot = `<span class="pick">${cur ? `Race : <b>${esc(cur.label)}</b>` : 'Choisis une race'}</span><button class="btn primary" id="next" ${cur ? '' : 'disabled'}>Continuer →</button>`;
   } else if (D.step === 2 && police) {
     html += `<p class="hint">Sa spécialité principale : elle fixe les compétences qu'il pourra porter au plus haut.</p>
       <div class="specs">${S.data.specialties.map(s => `<button class="spec ${D.specialty === s.id ? 'on' : ''}" data-spec="${s.id}"><span class="ic">${s.icon}</span><div><b>${esc(s.label)}</b><small>${esc(s.desc)}</small>
@@ -105,8 +108,15 @@ function renderCreate() {
       <p class="err small" id="cerr"></p>`;
     foot = `<button class="btn" id="prev">Retour</button><button class="btn primary" id="create">Adopter</button>`;
   }
-  $('#body').innerHTML = html + `<div class="foot" style="margin:0 -16px -16px">${foot}</div>`;
-  $$('[data-breed]').forEach(b => b.onclick = () => { D.breed = b.dataset.breed; const br = S.data.breeds.find(x => x.id === D.breed); post('preview', { model: br.model }); renderCreate(); });
+  const keep = $('#body').scrollTop;
+  $('#body').innerHTML = html;
+  if (D.step === 1) $('#body').scrollTop = keep;
+  $('#foot').innerHTML = foot;
+  $('#foot').classList.remove('hidden');
+  $$('[data-breed]').forEach(b => {
+    b.onclick = () => { if (D.breed === b.dataset.breed) return; D.breed = b.dataset.breed; const br = S.data.breeds.find(x => x.id === D.breed); post('preview', { model: br.model }); renderCreate(); };
+    b.ondblclick = () => { D.breed = b.dataset.breed; D.step = police ? 2 : 3; renderCreate(); };
+  });
   $$('[data-rot]').forEach(b => b.onclick = () => post('previewRotate', { deg: +b.dataset.rot }));
   $$('[data-spec]').forEach(b => b.onclick = () => { D.specialty = b.dataset.spec; renderCreate(); });
   const next = $('#next'); if (next) next.onclick = () => { D.step = police ? D.step + 1 : 3; renderCreate(); };
@@ -311,6 +321,7 @@ function hud(d) {
 window.addEventListener('message', (e) => {
   const { action, data } = e.data || {};
   if (action === 'open') {
+    if (data.only) data.sides = data.sides.filter(x => x.side === data.only);
     S.data = data; S.draft = null; S.tab = 'dog';
     S.side = (data.prefer && data.sides.some(x => x.side === data.prefer)) ? data.prefer
       : (data.active && data.sides.some(x => x.side === data.active.side)) ? data.active.side : data.sides[0].side;
@@ -323,7 +334,7 @@ window.addEventListener('message', (e) => {
   else if (action === 'hud') hud(data || {});
   else if (action === 'quick') quick(data || {});
   else if (action === 'previewMissing') {
-    const b = S.data && S.data.breeds.find(x => x.model === data.model); if (b) { b.available = false; if (S.draft) S.draft.breed = null; render(); }
+    const b = S.data && S.data.breeds.find(x => x.model === data.model); if (b) { b.available = false; if (S.draft) S.draft.breed = null; if (dog()) render(); else renderCreate(); }
   }
 });
 document.addEventListener('keydown', (e) => {

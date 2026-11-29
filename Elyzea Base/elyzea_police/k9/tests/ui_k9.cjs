@@ -79,12 +79,14 @@ function makeDog(name, side) {
   await send('open', DATA); await wait();
   check(await p.isVisible('#menu.side'), 'pas de chien : panneau latéral (aperçu réel du modèle à gauche)');
   check((await p.textContent('#title')).includes('Unité cynophile') && await p.$$eval('#sides button', x => x.length) === 2, 'police + groupe : choix du côté');
-  check(await p.$$eval('.breed', x => x.length) === 3, 'races de la police (pas la race réservée aux gangs)');
-  check(await p.$('.breed.na[disabled]') !== null && (await p.textContent('.breed.na')).includes('non installé'), 'modèle addon absent : grisé');
+  check(await p.$$eval('.breed', x => x.length) === 2, 'races de la police (ni la race réservée aux gangs, ni les modèles non installés)');
+  check(!(await p.textContent('.breeds')).includes('malinois'), 'modèle addon absent : pas affiché');
+  check(await p.isVisible('#foot #next') && !(await p.$eval('#next', x => x.disabled)), '« Continuer » toujours visible en bas du panneau');
   check((await p.evaluate(() => window.__calls)).some(c => c[0] === 'preview' && c[1].model === 'a_c_shepherd'), 'aperçu du modèle demandé au jeu');
   await shot('01_races');
   await p.click('.breed[data-breed="labrador"]'); await wait();
   check((await p.evaluate(() => window.__calls)).some(c => c[0] === 'preview' && c[1].model === 'a_c_retriever'), 'autre race : nouvel aperçu');
+  check((await p.textContent('.breed.on')).includes('✓ Choisi') && (await p.textContent('#foot')).includes('Labrador'), 'race choisie bien marquée (✓ Choisi, rappel en bas)');
   await p.click('#next'); await wait();
   check(await p.$eval('#next', x => x.disabled), 'spécialité obligatoire');
   await p.click('.spec[data-spec="detection"]'); await wait();
@@ -130,7 +132,7 @@ function makeDog(name, side) {
   console.log('— Gang');
   await p.click('#sides [data-side="gang"]'); await wait();
   check(await p.evaluate(() => document.body.classList.contains('gang')) && (await p.textContent('#title')).includes('groupe'), 'thème du groupe');
-  check(await p.$$eval('.breed', x => x.length) === 3 && (await p.textContent('.breeds')).includes('lignée de rue'), 'races du groupe');
+  check(await p.$$eval('.breed', x => x.length) === 2 && (await p.textContent('.breeds')).includes('lignée de rue'), 'races du groupe');
   await p.click('#next'); await wait();
   check(await p.$('#dname') !== null, 'groupe : pas d\'étape spécialité');
   await shot('08_gang_creation');
@@ -185,6 +187,14 @@ function makeDog(name, side) {
   await send('close'); await wait();
   await send('open', { ...DATA, prefer: 'gang' }); await wait();
   check(await p.evaluate(() => document.body.classList.contains('gang')), 'ouvert depuis l\'éleveur : côté du groupe affiché');
+  await send('close'); await wait();
+  await send('open', { ...JSON.parse(JSON.stringify(DATA)), prefer: 'police', only: 'police' }); await wait();
+  check(await p.$$eval('#sides button', x => x.length) === 0 && !(await p.textContent('#menu')).includes('Groupe') && !(await p.textContent('.breeds')).includes('lignée de rue'), 'centre cynophile : seulement la police (pas les chiens du milieu)');
+  await p.dblclick('.breed[data-breed="labrador"]'); await wait();
+  check(await p.$('.spec') !== null, 'double-clic sur une race : étape suivante');
+  await send('close'); await wait();
+  await send('open', { ...JSON.parse(JSON.stringify(DATA)), prefer: 'gang', only: 'gang' }); await wait();
+  check(await p.$$eval('#sides button', x => x.length) === 0 && !(await p.textContent('#title')).includes('cynophile'), 'éleveur : seulement le groupe (pas la police)');
   await send('close'); await wait();
 
   check(errs.length === 0, 'aucune erreur JavaScript' + (errs.length ? ' : ' + errs.join(' | ') : ''));

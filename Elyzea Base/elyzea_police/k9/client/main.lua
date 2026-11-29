@@ -65,6 +65,7 @@ function K9C.OpenMenu(prefer)
     r.active = K9C.dog and { side = K9C.dog.side, mode = K9C.dog.mode } or nil
     r.keys = K9Config.Keys
     r.prefer = prefer
+    r.only = prefer   -- ouvert depuis un PNJ : un seul côté (police OU groupe)
     K9C.menu = r
     K9C.ui = true
     K9C.Focus(true)
