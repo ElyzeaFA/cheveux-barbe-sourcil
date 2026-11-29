@@ -160,3 +160,24 @@ kbd { font: 700 11px var(--ely-font); padding: 2px 7px; border-radius: 6px; back
 .adopt-lock ul { list-style: none; margin-top: 1rem; text-align: left; display: inline-block; }
 .adopt-lock li { padding: .3rem 0; opacity: .65; }
 .adopt-lock li.ok { opacity: 1; color: #4ade80; }
+
+/* ---------- Menu rapide ---------- */
+#quick { position: absolute; right: 3vw; bottom: 8vh; width: 460px; max-width: 94vw; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 14px;
+    box-shadow: 0 24px 70px rgba(0,0,0,.6); backdrop-filter: blur(10px); display: grid; gap: 12px; animation: qin .16s var(--ely-ease); }
+@keyframes qin { from { opacity: 0; transform: translateY(10px); } }
+.q-head { display: flex; align-items: center; gap: 10px; }
+.q-head b { font: 800 italic 19px var(--ely-font-display); text-transform: uppercase; letter-spacing: .04em; display: block; }
+.q-head small { color: var(--muted); font-size: 12px; }
+.q-head .x { margin-left: auto; }
+.q-logo { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; font-size: 20px; background: linear-gradient(135deg, var(--accent), var(--accent-2)); box-shadow: 0 0 16px var(--accent-soft); }
+.q-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.q-btn { position: relative; min-height: 86px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel-2); display: grid; place-items: center; align-content: center; gap: 3px; padding: 10px 6px; text-align: center; transition: all .12s; }
+.q-btn:not(:disabled):hover { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent-soft), 0 0 18px var(--accent-faint); transform: translateY(-1px); }
+.q-btn .q-ic { font-size: 24px; line-height: 1; }
+.q-btn b { font-size: 13px; }
+.q-btn small { font-size: 10.5px; color: var(--muted); }
+.q-btn kbd { position: absolute; top: 6px; left: 8px; font: 700 11px var(--ely-font); color: var(--accent); }
+.q-foot { display: flex; flex-wrap: wrap; gap: 6px; }
+.q-foot button { flex: 1 1 auto; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel-2); font-size: 12.5px; font-weight: 700; }
+.q-foot button:hover { border-color: var(--accent); }
+.q-foot button.danger { color: var(--danger); }

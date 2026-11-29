@@ -33,8 +33,23 @@ Dépendances : `elyzea_core`, `elyzea_inventory` (obligatoires) ; `elyzea_illega
 - Un agent ne choisit son chien **qu'auprès du PNJ policier** d'un centre cynophile (touche **E**), et seulement si sa formation
   **« Maître-chien (K-9) »** est **validée et pas expirée** (ordinateur LSPD › Formations, saisie par un formateur).
 - Dans le menu (O), tant que ce n'est pas le cas, l'adoption est bloquée avec ce qui manque (formation, centre cynophile).
-- Le serveur revérifie formation et distance au moment de l'adoption. Les chiens des gangs ne sont pas concernés.
+- Le serveur revérifie formation et distance au moment de l'adoption.
+- Un agent dont la formation K-9 est validée a accès à l'unité cynophile même si son grade n'a pas la case « k9 ».
 - Réglages : `K9Config.Trainer` (formation exigée, modèle du PNJ, scénario, distance).
+
+### Les deux PNJ (éditeur de map d'admin_menu)
+- **Éditeur de map › PNJ › rôle « 🐕 Chiens K9 »**, puis **Pour qui** : **Police** (centre cynophile) ou **Illégal** (éleveur).
+  Pose un PNJ de chaque côté (ex. un policier pour la police, un autre modèle pour l'illégal). E devant le PNJ : choisir son chien.
+- **Illégal** : un membre d'un gang / organisation / cartel dont le grade a la permission « k9 » choisit le chien du groupe
+  **uniquement chez l'éleveur** (`K9Config.GangTrainer.required = false` pour revenir à « partout »).
+- Les anciens PNJ posés avec `/k9_pnj` restent valables (police).
+
+### Menu rapide (touche K, `/k9rapide`)
+- Chien au chenil : **Sortir** en un clic. Chien sorti : gros boutons et touches **1 à 9** : au pied, reste, assis,
+  **monter dans le véhicule / faire descendre** (le plus proche, le chien y reste jusqu'à « descendre »),
+  **renifler le véhicule** le plus proche (police), **mettre à terre** (choix de la personne), renifler la personne (police) /
+  attaquer, intimider (groupes), défends-moi, récompenser ; en bas : couché, viens, fouiller la zone, ciblage, menu complet, au chenil.
+- Aussi dans le menu ALT sur ton chien : « Monter dans le véhicule » / « Faire descendre ».
 - Ordinateur LSPD › **Unité cynophile** : chiens de la police (maître-chien, niveau, état), maîtres-chiens formés, centres (GPS).
 
 ## 2. Pour les joueurs

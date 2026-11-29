@@ -225,3 +225,14 @@ K9Config.Trainer = {
     spawnDistance = 80.0,                -- le PNJ n'existe que pour les joueurs proches
     defaultName = 'Centre cynophile',
 }
+-- Éleveur du milieu (groupes illégaux) : PNJ DIFFÉRENT, posé avec l'éditeur de map d'admin_menu
+--  (PNJ › rôle « 🐕 Chiens K9 » › côté « Illégal »). Un membre autorisé y choisit le chien du groupe.
+K9Config.GangTrainer = {
+    required = true,              -- false : adoption possible partout (menu du chien)
+    model = 'g_m_y_ballaorig_01',  -- modèle conseillé dans l'éditeur (indicatif)
+    defaultName = 'Éleveur',
+    distance = 2.5,
+}
+-- Les deux PNJ (police et illégal) se posent aussi avec l'éditeur de map d'admin_menu :
+--  PNJ › rôle « 🐕 Chiens K9 » › Police ou Illégal. Les PNJ /k9_pnj restent valables (police).
+K9Config.Keys.quick = K9Config.Keys.quick or 'K'   -- menu rapide du chien (sortir, véhicule, renifler, mettre à terre…)

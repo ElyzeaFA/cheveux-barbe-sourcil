@@ -67,6 +67,7 @@ env.Ely = { callback = { register = function(n, fn) CB[n] = fn end } }
 env.RegisterNetEvent = function(n, fn) if fn then NET[n] = fn end end
 env.AddEventHandler = function(n, fn) HANDLERS[n] = HANDLERS[n] or {} table.insert(HANDLERS[n], fn) end
 EXPORTS = {}
+K9NPCS = {}       -- PNJ de l'éditeur de map (admin_menu) : { id, side, name, x, y, z }
 env.exports = setmetatable({}, { __call = function(_, n, fn) EXPORTS[n] = fn end, __index = function(_, res)
     local R = {
         elyzea_core = { GetCitizenId = function(_, s) return CIDS[tonumber(s)] end },
@@ -76,6 +77,7 @@ env.exports = setmetatable({}, { __call = function(_, n, fn) EXPORTS[n] = fn end
             GetStashItems = function(_, id) local plate = id:match('^trunk:(.+)$') return plate and TRUNK[plate] or {} end,
             GetDropsInRadius = function(_, c, r) local out = {} for _, d in ipairs(DROPS) do if #(d.coords - c) <= r then out[#out + 1] = d end end return out end },
         elyzea_cachettes = { GetVehicleHiddenItems = function(_, plate) return HIDDEN[plate] or {} end },
+        admin_menu = { GetK9Trainers = function() return K9NPCS end },
     }
     return R[res] or setmetatable({}, { __index = function() return function() end end })
 end })
@@ -135,6 +137,10 @@ if PHASE == 1 then
     check(a0 and not a0.ok and not a0.trained and not a0.atTrainer, 'menu : adoption bloquée (pas formé, pas au centre)')
     check(select(2, cb('elyzea_k9:create', 1, 'police', 'shepherd', 'detection', 'Rex')):find('formation'), 'sans formation K-9 validée : adoption refusée')
     TRAINED.COP1 = true
+    TRAINED.COP2 = true
+    local o4 = cb('elyzea_k9:open', 4)
+    check(o4.ok and o4.sides[1].side == 'police', 'policier formé K-9 sans la case « k9 » du grade : accès')
+    TRAINED.COP2 = nil
     check(select(2, cb('elyzea_k9:create', 1, 'police', 'shepherd', 'detection', 'Rex')):find('centre cynophile'), 'formé mais loin du PNJ : adoption refusée')
     check(not cb('elyzea_k9:trainer', 1).ok, 'E sans PNJ à côté : refusé')
     CMDS.k9_pnj(4, { 'Test' })
@@ -161,6 +167,18 @@ if PHASE == 1 then
     local sk = {} for _, s in ipairs(d1.skills) do sk[s.id] = s end
     check(sk.sniff.level == 2 and sk.sniff.cap == 5 and sk.attack.cap == 2 and sk.track.cap == 3, 'détection : reniflage niveau 2, plafonds selon la spécialité')
     check(select(2, cb('elyzea_k9:create', 1, 'police', 'shepherd', 'attack', 'Max')):find('déjà'), 'un seul chien par côté')
+    print('— Éleveur (PNJ illégal posé avec l\'éditeur de map)')
+    local og = cb('elyzea_k9:open', 2).sides[1].adopt
+    check(og and not og.ok and not og.atTrainer, 'gang sans chien, loin de l\'éleveur : adoption bloquée')
+    check(select(2, cb('elyzea_k9:create', 2, 'gang', 'chop', nil, 'Brutus')):find('éleveur'), 'gang loin de l\'éleveur : création refusée')
+    K9NPCS[#K9NPCS + 1] = { id = 7, side = 'police', name = 'Centre éditeur', x = 50, y = 50, z = 30 }
+    check(not cb('elyzea_k9:trainer', 2, 'gang').ok, 'PNJ police à côté : pas un éleveur pour le gang')
+    check(not cb('elyzea_k9:trainer', 2, 'police').ok, 'gang au PNJ police : refusé')
+    K9NPCS[#K9NPCS + 1] = { id = 8, side = 'gang', name = 'Éleveur', x = 51, y = 50, z = 30 }
+    local tg = cb('elyzea_k9:trainer', 2, 'gang')
+    check(tg.ok and tg.side == 'gang' and not tg.hasDog, 'E chez l\'éleveur : menu des chiens du groupe')
+    check(not cb('elyzea_k9:trainer', 3, 'gang').ok, 'civil chez l\'éleveur : refusé')
+    check(cb('elyzea_k9:open', 2).sides[1].adopt.ok, 'chez l\'éleveur : adoption possible')
     local okg, dg = cb('elyzea_k9:create', 2, 'gang', 'chop', 'detection', 'Brutus')
     local gk = {} for _, s in ipairs(dg.skills) do gk[s.id] = s end
     check(okg and dg.specialty == nil and gk.attack and gk.defense and gk.intim and not gk.sniff, 'chien de gang : attaque, défense, intimidation (pas de spécialité)')

@@ -87,7 +87,13 @@ function K9S.Access(src, side, duty)
         if not K9Config.Police.enabled then return false, 'Unité cynophile désactivée.' end
         if not Police or not Police.ready then return false, 'Police indisponible.' end
         local ok, has = pcall(function() return Police.Can(tonumber(src), K9Config.Police.permission) end)
-        if not ok or not has then return false, 'Ton grade n\'a pas accès à l\'unité cynophile.' end
+        -- Un agent dont la formation « Maître-chien (K-9) » est validée a accès, même si son grade n'a pas la case « k9 »
+        if (not ok or not has) and K9S.HasK9Training and Police.IsCop and Police.IsCop(tonumber(src)) then
+            local cid = K9S.Cid(src)
+            has = cid ~= nil and K9S.HasK9Training(cid) == true
+            ok = true
+        end
+        if not ok or not has then return false, 'Ton grade n\'a pas accès à l\'unité cynophile (ou ta formation K-9 n\'est pas validée).' end
         if duty and K9Config.Police.requireDuty then
             local ok2, on = pcall(function() return Police.OnDuty(tonumber(src)) end)
             if not ok2 or not on then return false, 'Prends ton service d\'abord.' end
@@ -224,6 +230,7 @@ Ely.callback.register('elyzea_k9:open', function(src)
             local entry = { side = side, info = info, duty = dutyOk, dutyError = not dutyOk and dutyErr or nil, dog = K9S.Public(d) }
             -- Police sans chien : adoption seulement au centre cynophile, formation K-9 validée
             if side == 'police' and not d and K9S.PoliceAdopt then entry.adopt = K9S.PoliceAdopt(src) end
+            if side == 'gang' and not d and K9S.GangAdopt then entry.adopt = K9S.GangAdopt(src) end
             out.sides[#out.sides + 1] = entry
         end
     end
@@ -256,6 +263,10 @@ Ely.callback.register('elyzea_k9:create', function(src, side, breedId, specialty
     local skills
     if side == 'police' and K9S.PoliceAdopt then
         local a = K9S.PoliceAdopt(src)
+        if not a.ok then return false, a.reason end
+    end
+    if side == 'gang' and K9S.GangAdopt then
+        local a = K9S.GangAdopt(src)
         if not a.ok then return false, a.reason end
     end
     if side == 'police' then

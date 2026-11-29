@@ -454,6 +454,12 @@ local function cleanNpc(n)
         local name = cleanName(n.lasergame.name, 40):gsub('^%s+', ''):gsub('%s+$', '')
         out.lasergame = { name = name ~= '' and name or 'LaserGame ElyzeaFA' }
     end
+    -- Chiens K9 (elyzea_police) : centre cynophile (police) ou éleveur (illégal) : choisir son chien
+    if type(n.k9) == 'table' then
+        local name = cleanName(n.k9.name, 40):gsub('^%s+', ''):gsub('%s+$', '')
+        local side = n.k9.side == 'gang' and 'gang' or 'police'
+        out.k9 = { side = side, name = name ~= '' and name or (side == 'gang' and 'Éleveur' or 'Centre cynophile') }
+    end
     -- Bureau de change (ressource elyzea_change) : argent liquide <-> pesos, taux pour 100
     if type(n.exchange) == 'table' then
         local name = cleanName(n.exchange.name, 40)
@@ -467,7 +473,7 @@ local function cleanNpc(n)
     end
     if not out.shop and not out.buyer and not out.garage and not out.clothing and not out.catalog and not out.pubgarage and not out.impound and not out.dmv
         and not out.gov and not out.farm and not out.barber and not out.tattoo and not out.market and not out.gunshop and not out.casino and not out.pvp and not out.lasergame
-        and not out.exchange and not out.phoneshop then return nil end
+        and not out.exchange and not out.phoneshop and not out.k9 then return nil end
     -- Zone pour parler au PNJ (cercle ou zone dessinée, voir npc_area.lua)
     out.area = NpcArea and NpcArea.clean(n.area) or nil
     return out
@@ -2639,6 +2645,15 @@ exports('GetPropsByRole', function(role)
     local out = {}
     for _, r in ipairs(Data.props) do
         if r.role == role then out[#out + 1] = { id = r.id, model = r.model, x = r.x, y = r.y, z = r.z, h = r.h } end
+    end
+    return out
+end)
+
+-- PNJ ayant le rôle « Chiens K9 » (elyzea_police vérifie qu'un joueur est près de l'un d'eux) : side = 'police' | 'gang'
+exports('GetK9Trainers', function()
+    local out = {}
+    for _, r in ipairs(Data.peds) do
+        if r.npc and r.npc.k9 then out[#out + 1] = { id = r.id, side = r.npc.k9.side, name = r.npc.k9.name, x = r.x, y = r.y, z = r.z, h = r.h } end
     end
     return out
 end)

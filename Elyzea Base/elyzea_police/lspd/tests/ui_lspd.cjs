@@ -80,7 +80,7 @@ const MOCK = () => {
   await page.screenshot({ path: path.join(out, '1_login.png') });
   await page.fill('#lg', 'LSPD-0009'); await page.fill('#pw', '123456'); await page.click('#go');
   await page.waitForSelector('.desktop');
-  check(await page.isVisible('[data-app="dossiers"]') && await page.isVisible('[data-app="mdt"]') && await page.isVisible('[data-app="k9"]'), 'bureau : icônes (dossiers, MDT police, unité cynophile)');
+  check(await page.isVisible('[data-app="dossiers"]') && !(await page.isVisible('[data-app="mdt"]')) && await page.isVisible('[data-app="k9"]'), 'bureau : icônes (dossiers, unité cynophile) ; plus de MDT / tablette sur le PC');
   check(await page.isVisible('.taskbar') && (await page.textContent('#clock')).match(/\d\d:\d\d/) !== null, 'barre des tâches avec horloge');
   await page.waitForTimeout(200);
   await page.screenshot({ path: path.join(out, '2_bureau.png') });
@@ -101,8 +101,7 @@ const MOCK = () => {
   await page.click('#taskBtn'); check(await page.isVisible('#win'), 'rouvrir depuis la barre des tâches');
   await page.click('[data-w="max"]');
   await page.click('[data-w="min"]');
-  await page.dblclick('[data-app="mdt"]'); await page.waitForTimeout(150);
-  check((await page.evaluate(() => window.__posts)).includes('app'), 'icône MDT : ouvre la tablette de la police');
+  check(!(await page.evaluate(() => (window.__posts || []).includes('app'))), 'le PC n\'ouvre aucune autre interface (tablette)');
   await page.dblclick('[data-app="secadmin"]'); await page.waitForSelector('.sa-agent');
   check((await page.textContent('#winTitle')) === 'Gestion des sections' && (await page.$$('[data-sat]')).length === 3, 'Commissaire : « Gestion des sections » (attribuer, droits, grades)');
   await page.click('.sa-agent[data-cid="O1"]'); await page.waitForSelector('[data-sec="GMU"]');

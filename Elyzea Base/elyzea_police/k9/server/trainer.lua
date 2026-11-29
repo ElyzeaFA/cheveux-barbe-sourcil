@@ -2,6 +2,8 @@
 --  ELYZEA K9 - SERVEUR : centre cynophile (PNJ policier, choix du chien)
 --  · Positions gardées en base (elyzea_k9_trainers), publiées à tous (GlobalState.k9Trainers).
 --  · Adoption d'un chien de police : à côté d'un PNJ ET formation K-9 validée dans le LSPD.
+--  · PNJ posés avec l'éditeur de map d'admin_menu (rôle « Chiens K9 ») : police OU illégal
+--    (export admin_menu:GetK9Trainers). Les groupes choisissent leur chien chez l'éleveur (PNJ illégal).
 -- =====================================================================
 local T = K9Config.Trainer
 local Trainers = {}
@@ -23,15 +25,37 @@ CreateThread(function()
     Publish()
 end)
 
--- Le joueur est-il à côté d'un PNJ du centre cynophile ?
-function K9S.NearTrainer(src)
+-- PNJ de l'éditeur de map (admin_menu) : { id, side = 'police' | 'gang', name, x, y, z }
+function K9S.EditorTrainers()
+    if GetResourceState('admin_menu') ~= 'started' then return {} end
+    local ok, list = pcall(function() return exports.admin_menu:GetK9Trainers() end)
+    return (ok and type(list) == 'table') and list or {}
+end
+
+-- Le joueur est-il à côté d'un PNJ ? side = 'police' (défaut) ou 'gang'
+function K9S.NearTrainer(src, side)
+    side = side or 'police'
     local ped = GetPlayerPed(src)
     if not ped or ped == 0 then return nil end
     local c = GetEntityCoords(ped)
-    for _, t in pairs(Trainers) do
-        if #(c - vector3(t.x, t.y, t.z)) <= (T.distance or 2.2) + 2.0 then return t end
+    local reach = ((side == 'gang' and (K9Config.GangTrainer or {}).distance) or T.distance or 2.2) + 2.5
+    if side == 'police' then
+        for _, t in pairs(Trainers) do
+            if #(c - vector3(t.x, t.y, t.z)) <= reach then return t end
+        end
+    end
+    for _, t in ipairs(K9S.EditorTrainers()) do
+        if t.side == side and #(c - vector3(t.x + 0.0, t.y + 0.0, t.z + 0.0)) <= reach + 1.5 then return t end
     end
     return nil
+end
+
+-- Groupes : le chien se choisit chez l'éleveur (PNJ illégal) → { ok, trained, atTrainer, reason }
+function K9S.GangAdopt(src)
+    local G = K9Config.GangTrainer or {}
+    if G.required == false then return { ok = true, trained = true, atTrainer = true } end
+    local at = K9S.NearTrainer(src, 'gang') ~= nil
+    return { ok = at, trained = true, atTrainer = at, reason = not at and 'Va voir l\'éleveur du milieu (PNJ) : c\'est lui qui te présentera les chiens.' or nil }
 end
 
 -- Formation K-9 validée (dernier résultat « validé », pas expiré) dans le LSPD
@@ -53,16 +77,22 @@ function K9S.PoliceAdopt(src)
     return { ok = trained and at, trained = trained, atTrainer = at, reason = reason }
 end
 
--- E devant le PNJ : vérifications avant d'ouvrir le menu
-Ely.callback.register('elyzea_k9:trainer', function(src)
-    if not K9S.NearTrainer(src) then return { ok = false, error = 'Approche-toi du PNJ.' } end
+-- E devant le PNJ : vérifications avant d'ouvrir le menu (side : 'police' par défaut, 'gang' pour l'éleveur)
+Ely.callback.register('elyzea_k9:trainer', function(src, side)
+    side = side == 'gang' and 'gang' or 'police'
+    if not K9S.NearTrainer(src, side) then return { ok = false, error = 'Approche-toi du PNJ.' } end
     local cid = K9S.Cid(src)
     if not cid then return { ok = false, error = 'Personnage non chargé.' } end
+    if side == 'gang' then
+        local ok, why = K9S.Access(src, 'gang', false)
+        if not ok then return { ok = false, error = why } end
+        return { ok = true, side = 'gang', hasDog = K9S.Load(cid, 'gang') ~= nil }
+    end
     if not (Police and Police.IsCop and Police.IsCop(src)) then return { ok = false, error = 'Le centre cynophile est réservé aux agents de police.' } end
-    if K9S.Load(cid, 'police') then return { ok = true, hasDog = true } end
+    if K9S.Load(cid, 'police') then return { ok = true, side = 'police', hasDog = true } end
     local a = K9S.PoliceAdopt(src)
     if not a.trained then return { ok = false, error = a.reason } end
-    return { ok = true }
+    return { ok = true, side = 'police' }
 end)
 
 -- ---------------------------------------------------------------------

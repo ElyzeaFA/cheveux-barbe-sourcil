@@ -144,7 +144,6 @@ const OS = {
     if (t.evidence >= 1 || (me.sections.FSU || 0) >= 1) add('evidence', '🧷', 'Preuves', 'Général');
     if (t.reports >= 1) add('reports', '📝', 'Rapports', 'Général');
     if (t.dispatch >= 1) add('dispatch', '📡', 'Dispatch', 'Général');
-    add('mdt', '📟', 'MDT Police', 'Police', { hint: 'Rapports, recherchés, carte, direction, finances' });
     add('k9', '🐕', 'Unité cynophile', 'Police');
     if (me.secManage) add('secadmin', '🏛️', 'Gestion des sections', 'Police', { hint: me.secTop ? 'Attribuer, droits des grades, grades des sections' : 'Attribuer des sections aux agents' });
     add('sections', '📁', 'Mes sections', 'Sections');
@@ -239,7 +238,6 @@ const OS = {
   open(view, arg) {
     if (!S.me) return;
     if (S.mustChange && view !== 'account') return toast('Changez d\'abord votre code personnel.', 'err');
-    if (view === 'mdt') { toast('Ouverture du MDT…'); return post('app', { app: 'mdt' }); }
     OS.go(view, arg);
   },
   winShow() {
@@ -305,7 +303,6 @@ const OS = {
   async go(view, arg) {
     if (!S.me) return;
     if (S.mustChange && view !== 'account') return toast('Changez d\'abord votre code personnel.', 'err');
-    if (view === 'mdt') return OS.open('mdt');
     S.view = view; S.arg = arg;
     if (view === 'home') { S.notifs = 0; OS.badge(); }
     const a = OS.appTitle(view, arg);

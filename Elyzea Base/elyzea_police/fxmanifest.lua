@@ -36,6 +36,7 @@ server_scripts {
     'server/phone.lua',
     'server/api.lua',
     'server/lspd.lua',        -- pont vers le système informatique LSPD (dossier lspd/)
+    'server/old_resources.lua', -- arrête les anciennes ressources remplacées (elyzea_lspd, elyzea_k9, ancien PC Police / NOIR X)
     -- Système informatique LSPD
     'lspd/data/gmu_seed.lua',
     'lspd/server/main.lua',
@@ -82,6 +83,7 @@ client_scripts {
     'k9/client/preview.lua',
     'k9/client/alt.lua',
     'k9/client/trainer.lua',
+    'k9/client/quick.lua',
 }
 
 ui_page 'html/index.html'

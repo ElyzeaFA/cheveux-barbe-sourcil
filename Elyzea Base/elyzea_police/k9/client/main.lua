@@ -48,23 +48,32 @@ function K9C.ModelAvailable(model) local h = joaat(model) return IsModelInCdimag
 local function send(action, data) K9NUI({ action = action, data = data }) end
 K9C.Send = send
 
-function K9C.OpenMenu()
+-- Curseur : passe par le gestionnaire de la police (même page), jamais repris par un autre écran
+function K9C.Focus(on)
+    if type(PoliceC) == 'table' and PoliceC.Focus then return PoliceC.Focus('k9', on == true) end
+    SetNuiFocus(on, on)
+end
+
+-- prefer : côté affiché d'abord ('police' | 'gang'), ex. depuis le PNJ du centre cynophile
+function K9C.OpenMenu(prefer)
     if K9C.ui then return end
     if K9C.target and K9C.target.active then return end
+    if K9C.CloseQuick then K9C.CloseQuick() end
     local r = Ely.callback.await('elyzea_k9:open', false)
     if not r or not r.ok then return K9C.Notify(r and r.error or 'Menu indisponible.', 'error') end
     for _, b in ipairs(r.breeds) do b.available = K9C.ModelAvailable(b.model) end
     r.active = K9C.dog and { side = K9C.dog.side, mode = K9C.dog.mode } or nil
     r.keys = K9Config.Keys
+    r.prefer = prefer
     K9C.menu = r
     K9C.ui = true
-    SetNuiFocus(true, true)
+    K9C.Focus(true)
     send('open', r)
 end
 function K9C.CloseMenu()
     if not K9C.ui then return end
     K9C.ui = false
-    SetNuiFocus(false, false)
+    K9C.Focus(false)
     send('close')
     if K9C.StopPreview then K9C.StopPreview() end
 end

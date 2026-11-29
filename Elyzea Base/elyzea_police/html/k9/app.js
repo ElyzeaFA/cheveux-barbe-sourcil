@@ -66,15 +66,15 @@ function render() {
 function renderCreate() {
   const sd = sideData();
   const police = S.side === 'police';
-  // Police : le chien se choisit au centre cynophile (PNJ), après la formation K-9
-  if (police && sd.adopt && !sd.adopt.ok) {
+  // Le chien se choisit auprès du PNJ : centre cynophile (police, formation K-9) ou éleveur (groupes)
+  if (sd.adopt && !sd.adopt.ok) {
     post('previewStop');
     $('#body').innerHTML = `<div class="adopt-lock">
-        <div class="ico">${sd.adopt.trained ? '📍' : '🎓'}</div>
-        <h2>${sd.adopt.trained ? 'Formation validée' : 'Formation K-9 requise'}</h2>
+        <div class="ico">${(!police || sd.adopt.trained) ? '📍' : '🎓'}</div>
+        <h2>${!police ? 'Va voir l\'éleveur' : sd.adopt.trained ? 'Formation validée' : 'Formation K-9 requise'}</h2>
         <p>${esc(sd.adopt.reason || '')}</p>
-        <ul><li class="${sd.adopt.trained ? 'ok' : ''}">${sd.adopt.trained ? '✓' : '○'} Formation « Maître-chien (K-9) » validée</li>
-          <li class="${sd.adopt.atTrainer ? 'ok' : ''}">${sd.adopt.atTrainer ? '✓' : '○'} Au centre cynophile, à côté du PNJ</li></ul></div>`;
+        <ul>${police ? `<li class="${sd.adopt.trained ? 'ok' : ''}">${sd.adopt.trained ? '✓' : '○'} Formation « Maître-chien (K-9) » validée</li>` : ''}
+          <li class="${sd.adopt.atTrainer ? 'ok' : ''}">${sd.adopt.atTrainer ? '✓' : '○'} ${police ? 'Au centre cynophile, à côté du PNJ policier' : 'Chez l\'éleveur du milieu, à côté du PNJ'}</li></ul></div>`;
     return;
   }
   const breeds = S.data.breeds.filter(b => b.sides[S.side]);
@@ -227,6 +227,65 @@ function renderHistory() {
     : '<div class="empty">Aucun entraînement ni intervention pour le moment.</div>';
 }
 
+/* ---------- Menu rapide (touche K) : gros boutons + touches 1 à 9 ---------- */
+const Q = { items: [] };
+function quick(d) {
+  const el = $('#quick');
+  if (!d.show) { el.classList.add('hidden'); return; }
+  const data = d.data || {};
+  const dg = data.dog;
+  const items = [];
+  const it = (action, icon, label, extra) => items.push({ action, icon, label, ...(extra || {}) });
+  if (dg) {
+    const police = dg.side === 'police';
+    document.body.classList.toggle('gang', !police);
+    $('#qLogo').textContent = police ? '🐕' : '🐺';
+    $('#qTitle').textContent = dg.name;
+    $('#qSub').textContent = dg.inVeh ? 'Dans le véhicule' : ({ follow: 'Au pied', stay: 'Reste', sit: 'Assis', lie: 'Couché', defend: 'Te défend' }[dg.mode] || 'Avec toi');
+    it('follow', '🐕', 'Au pied');
+    it('stay', '✋', 'Reste');
+    it('sit', '🪑', 'Assis');
+    it(dg.inVeh ? 'unload' : 'load', dg.inVeh ? '⬇️' : '🚓', dg.inVeh ? 'Faire descendre' : 'Monter dans le véhicule', { hint: dg.inVeh ? '' : 'Le plus proche' });
+    if (police) it('sniffv', '🚗', 'Renifler le véhicule', { hint: 'Le plus proche' });
+    else it('attack', '⚡', 'Attaquer', { hint: 'Choisir la personne' });
+    it('takedown', '🤼', 'Mettre à terre', { hint: 'Choisir la personne' });
+    if (police) it('sniffp', '👃', 'Renifler la personne', { hint: 'Choisir la personne' });
+    else it('intim', '😠', 'Intimider', { hint: 'Choisir la personne' });
+    it('defend', '🛡️', 'Défends-moi');
+    it('reward', '❤️', 'Récompenser');
+    $('#qFoot').innerHTML = `<button data-q="lie">🛏️ Couché</button><button data-q="come">📣 Viens</button>${police ? '<button data-q="search">🔎 Fouiller la zone</button>' : ''}<button data-q="target">🎯 Ciblage</button><button data-q="menu">☰ Menu complet</button><button data-q="store" class="danger">🏠 Au chenil</button>`;
+  } else {
+    const k = data.kennel || [];
+    document.body.classList.toggle('gang', k.length > 0 && k.every((x) => x.side === 'gang'));
+    $('#qLogo').textContent = '🐾';
+    $('#qTitle').textContent = 'Mes chiens';
+    $('#qSub').textContent = 'Au chenil';
+    for (const c of k) {
+      const why = c.injured > 0 ? `Blessé (${Math.ceil(c.injured / 60)} min)` : (!c.duty ? (c.dutyError || 'Indisponible') : '');
+      it('spawn', c.side === 'police' ? '🚓' : '🐺', `Sortir ${c.name}`, { side: c.side, disabled: !!why, hint: why || (c.side === 'police' ? 'Unité cynophile' : 'Chien du groupe') });
+    }
+    $('#qFoot').innerHTML = '<button data-q="menu">☰ Menu complet</button>';
+  }
+  Q.items = items;
+  $('#qGrid').innerHTML = items.map((x, i) => `<button class="q-btn" data-qi="${i}" ${x.disabled ? 'disabled' : ''}><kbd>${i < 9 ? i + 1 : ''}</kbd><span class="q-ic">${x.icon}</span><b>${esc(x.label)}</b>${x.hint ? `<small>${esc(x.hint)}</small>` : ''}</button>`).join('');
+  $$('#qGrid [data-qi]').forEach((b) => (b.onclick = () => run(Q.items[+b.dataset.qi])));
+  $$('#qFoot [data-q]').forEach((b) => (b.onclick = () => run({ action: b.dataset.q })));
+  el.classList.remove('hidden');
+}
+function run(x) {
+  if (!x || x.disabled) return;
+  $('#quick').classList.add('hidden');
+  post('quick', { action: x.action, side: x.side });
+}
+$('#qClose').onclick = () => { $('#quick').classList.add('hidden'); post('quickClose'); };
+document.addEventListener('keydown', (e) => {
+  if ($('#quick').classList.contains('hidden')) return;
+  if (e.key === 'Escape' || e.key === 'Backspace') { $('#quick').classList.add('hidden'); post('quickClose'); return; }
+  const n = parseInt(e.key, 10);
+  if (n >= 1 && n <= 9 && Q.items[n - 1]) run(Q.items[n - 1]);
+  if ((e.key === 'k' || e.key === 'K')) { $('#quick').classList.add('hidden'); post('quickClose'); }
+});
+
 /* ---------- Affichages de jeu ---------- */
 function target(d) {
   const el = $('#target');
@@ -253,7 +312,8 @@ window.addEventListener('message', (e) => {
   const { action, data } = e.data || {};
   if (action === 'open') {
     S.data = data; S.draft = null; S.tab = 'dog';
-    S.side = (data.active && data.sides.some(x => x.side === data.active.side)) ? data.active.side : data.sides[0].side;
+    S.side = (data.prefer && data.sides.some(x => x.side === data.prefer)) ? data.prefer
+      : (data.active && data.sides.some(x => x.side === data.active.side)) ? data.active.side : data.sides[0].side;
     $('#menu').classList.remove('hidden'); render();
   } else if (action === 'close') {
     $('#menu').classList.add('hidden'); $('#modal').classList.add('hidden');
@@ -261,6 +321,7 @@ window.addEventListener('message', (e) => {
     const sd = S.data.sides.find(x => x.side === data.side); if (sd) { sd.dog = data; if (!$('#menu').classList.contains('hidden') && S.side === data.side) render(); }
   } else if (action === 'target') target(data || {});
   else if (action === 'hud') hud(data || {});
+  else if (action === 'quick') quick(data || {});
   else if (action === 'previewMissing') {
     const b = S.data && S.data.breeds.find(x => x.model === data.model); if (b) { b.available = false; if (S.draft) S.draft.breed = null; render(); }
   }
@@ -278,12 +339,12 @@ $('[data-close]').onclick = () => post('close');
   if (window.parent === window) return;
   let last = null;
   const check = () => {
-    const on = ['#menu', '#modal'].some((s) => { const el = document.querySelector(s); return el && !el.classList.contains('hidden'); });
+    const on = ['#menu', '#modal', '#quick'].some((s) => { const el = document.querySelector(s); return el && !el.classList.contains('hidden'); });
     if (on === last) return;
     last = on;
     try { window.parent.postMessage({ __frameActive: on }, '*'); } catch (e) { /* aperçu */ }
   };
   const mo = new MutationObserver(check);
-  ['#menu', '#modal'].forEach((s) => { const el = document.querySelector(s); if (el) mo.observe(el, { attributes: true, attributeFilter: ['class'] }); });
+  ['#menu', '#modal', '#quick'].forEach((s) => { const el = document.querySelector(s); if (el) mo.observe(el, { attributes: true, attributeFilter: ['class'] }); });
   check();
 })();

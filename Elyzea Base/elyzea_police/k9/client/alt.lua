@@ -21,7 +21,9 @@ Export('AltOptions', function(ctx)
     local t = info(ctx and ctx.entity)
     if not t then return {} end
     if not t.mine then return { { id = 'info', label = 'Lire la médaille', icon = 'info' } } end
+    local inVeh = K9C.dog and K9C.dog.veh
     return {
+        inVeh and { id = 'unload', label = 'Faire descendre', icon = 'out' } or { id = 'load', label = 'Monter dans le véhicule', icon = 'in' },
         { id = 'follow', label = 'Au pied', icon = 'follow' },
         { id = 'stay', label = 'Reste', icon = 'stay' },
         { id = 'sit', label = 'Assis', icon = 'sit' },
@@ -41,7 +43,9 @@ Export('AltSelect', function(id, ctx)
             local st = t.data or {}
             return K9C.Notify(('Médaille : « %s » — %s.'):format(st.name or '?', st.side == 'police' and 'chien de la police' or 'chien'), 'inform')
         end
-        if id == 'reward' then K9C.Reward()
+        if id == 'load' then K9C.LoadVehicle()
+        elseif id == 'unload' then K9C.UnloadVehicle()
+        elseif id == 'reward' then K9C.Reward()
         elseif id == 'target' then K9C.StartTarget()
         elseif id == 'menu' then K9C.OpenMenu()
         elseif id == 'store' then K9C.StoreDog()

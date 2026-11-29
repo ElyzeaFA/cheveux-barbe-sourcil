@@ -37,14 +37,18 @@ local function Help(text)
 end
 
 local busy = false
-local function Interact()
+local function Interact(side)
     if busy then return end
     busy = true
-    local r = Ely.callback.await('elyzea_k9:trainer', false)
+    local r = Ely.callback.await('elyzea_k9:trainer', false, side or 'police')
     busy = false
     if not r or not r.ok then return K9C.Notify(r and r.error or 'Centre cynophile indisponible.', 'error') end
-    K9C.OpenMenu()
+    K9C.OpenMenu(r.side or side)
 end
+-- PNJ posé avec l'éditeur de map d'admin_menu (rôle « Chiens K9 ») : E → choisir son chien
+RegisterNetEvent('elyzea_k9:client:trainerNpc', function(_, side)
+    CreateThread(function() Interact(side == 'gang' and 'gang' or 'police') end)
+end)
 
 CreateThread(function()
     if not T.enabled then return end
@@ -61,12 +65,12 @@ CreateThread(function()
             if d <= (T.distance or 2.2) + 1.0 and (not near or d < near.d) then near = { t = t, d = d } end
         end
         for id in pairs(peds) do if not seen[id] then Remove(id) end end
-        if near and LocalPlayer.state.police ~= nil and not K9C.ui then
+        if near and not K9C.ui then
             -- Boucle rapide tant qu'on est à côté (aide à l'écran + touche E)
             local stop = GetGameTimer() + 1000
             while GetGameTimer() < stop do
                 Help(('~INPUT_CONTEXT~ %s : choisir mon chien'):format(near.t.name or T.defaultName))
-                if IsControlJustReleased(0, 38) then Interact() break end
+                if IsControlJustReleased(0, 38) then Interact('police') break end
                 Wait(0)
             end
         else

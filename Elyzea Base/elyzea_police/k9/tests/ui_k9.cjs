@@ -147,6 +147,46 @@ function makeDog(name, side) {
   await send('target', { show: false }); await send('hud', { show: false }); await wait();
   check(!(await p.isVisible('#target')) && !(await p.isVisible('#hud')), 'affichages masqués');
 
+  console.log('— Menu rapide (touche K)');
+  await send('quick', { show: true, data: { kennel: [{ side: 'police', name: 'Rex', injured: 0, duty: true }, { side: 'gang', name: 'Brutus', injured: 0, duty: false, dutyError: 'Indisponible' }] } }); await wait();
+  check(await p.isVisible('#quick') && (await p.$$('#qGrid .q-btn')).length === 2 && (await p.textContent('#qGrid')).includes('Sortir Rex'), 'chien au chenil : « Sortir Rex » en un clic');
+  await shot('10_rapide_chenil');
+  await p.click('#qGrid [data-qi="0"]'); await wait();
+  let qc = (await p.evaluate(() => window.__calls)).filter(c => c[0] === 'quick');
+  check(qc.length && qc.at(-1)[1].action === 'spawn' && qc.at(-1)[1].side === 'police' && !(await p.isVisible('#quick')), 'sortir le chien : envoyé au jeu, menu refermé');
+  await send('quick', { show: true, data: { dog: { name: 'Rex', side: 'police', inVeh: false, mode: 'follow' } } }); await wait();
+  const qtxt = await p.textContent('#quick');
+  check(['Au pied', 'Monter dans le véhicule', 'Renifler le véhicule', 'Mettre à terre', 'Renifler la personne', 'Défends-moi'].every(t => qtxt.includes(t)), 'police : au pied, monter, renifler le véhicule, mettre à terre…');
+  await shot('11_rapide_police');
+  await p.keyboard.press('5'); await wait();
+  qc = (await p.evaluate(() => window.__calls)).filter(c => c[0] === 'quick');
+  check(qc.at(-1)[1].action === 'sniffv', 'touche 5 : renifler le véhicule le plus proche');
+  await send('quick', { show: true, data: { dog: { name: 'Rex', side: 'police', inVeh: false, mode: 'follow' } } }); await wait();
+  await p.keyboard.press('4'); await wait();
+  qc = (await p.evaluate(() => window.__calls)).filter(c => c[0] === 'quick');
+  check(qc.at(-1)[1].action === 'load', 'touche 4 : monter dans le véhicule');
+  await send('quick', { show: true, data: { dog: { name: 'Rex', side: 'police', inVeh: true, mode: 'follow' } } }); await wait();
+  check((await p.textContent('#quick')).includes('Faire descendre'), 'chien dans le véhicule : « Faire descendre »');
+  await p.click('#qFoot [data-q="menu"]'); await wait();
+  qc = (await p.evaluate(() => window.__calls)).filter(c => c[0] === 'quick');
+  check(qc.at(-1)[1].action === 'menu', 'menu complet');
+  await send('quick', { show: true, data: { dog: { name: 'Brutus', side: 'gang', inVeh: false, mode: 'defend' } } }); await wait();
+  const gtxt = await p.textContent('#quick');
+  check(gtxt.includes('Attaquer') && gtxt.includes('Intimider') && !gtxt.includes('Renifler'), 'gang : attaquer, intimider (pas de détection)');
+  await shot('12_rapide_gang');
+  await p.keyboard.press('Escape'); await wait();
+  check(!(await p.isVisible('#quick')) && (await p.evaluate(() => window.__calls)).some(c => c[0] === 'quickClose'), 'Échap : fermé');
+
+  console.log('— Éleveur (groupes)');
+  const lockedG = JSON.parse(JSON.stringify(DATA));
+  lockedG.sides = [lockedG.sides[1]]; lockedG.sides[0].adopt = { ok: false, trained: true, atTrainer: false, reason: 'Va voir l\'éleveur du milieu (PNJ).' };
+  await send('open', lockedG); await wait();
+  check((await p.textContent('#body')).includes('éleveur'), 'groupe loin de l\'éleveur : adoption bloquée');
+  await send('close'); await wait();
+  await send('open', { ...DATA, prefer: 'gang' }); await wait();
+  check(await p.evaluate(() => document.body.classList.contains('gang')), 'ouvert depuis l\'éleveur : côté du groupe affiché');
+  await send('close'); await wait();
+
   check(errs.length === 0, 'aucune erreur JavaScript' + (errs.length ? ' : ' + errs.join(' | ') : ''));
   console.log(`\n${fails ? fails + ' ÉCHEC(S)' : 'TOUT EST OK'}`);
   await b.close();

@@ -1431,6 +1431,9 @@ CreateThread(function()
                 elseif best.interact == 'npc' and best.ref.npc and best.ref.npc.barber then
                     ShowPrompt('Appuyer pour entrer chez', best.ref.npc.barber.name or best.ref.name or 'le coiffeur')
                     if pressed then TriggerServerEvent('adminmenu:barber:request', best.ref.id) end
+                elseif best.interact == 'npc' and best.ref.npc and best.ref.npc.k9 then
+                    ShowPrompt(best.ref.npc.k9.side == 'gang' and 'Appuyer pour choisir un chien chez' or 'Appuyer pour choisir ton chien au', best.ref.npc.k9.name or 'centre cynophile')
+                    if pressed then TriggerEvent('elyzea_k9:client:trainerNpc', best.ref.id, best.ref.npc.k9.side) end
                 elseif best.interact == 'npc' and best.ref.npc and best.ref.npc.phoneshop then
                     ShowPrompt('Appuyer pour acheter un téléphone chez', best.ref.npc.phoneshop.name or 'le vendeur')
                     if pressed then TriggerServerEvent('adminmenu:phoneshop:open', best.ref.id) end

@@ -1220,6 +1220,7 @@ function npcSummary(n) {
     if (n.market) parts.push(`🏪 Supérette <b>${esc(n.market.name)}</b> · ${(n.market.items || []).length} produit(s)${n.market.blip ? ' · 🗺️ sur la carte' : ''}`);
     if (n.clothing) parts.push(`👕 Boutique <b>${esc(n.clothing.name)}</b> · prix ${n.clothing.multiplier} % · ${n.clothing.categories && n.clothing.categories.length ? `${n.clothing.categories.length} rayons` : 'tous les rayons'}${n.clothing.currency === 'pesos' ? ' · 🪙 <b>pesos uniquement</b>' : ''}${n.clothing.bagColor ? ` · 🛍️ sacs ${esc(n.clothing.bagColor)}` : ''}`);
     if (n.phoneshop) parts.push(`📱 Vendeur de téléphones <b>${esc(n.phoneshop.name)}</b> · ElyAura 1 à 6`);
+    if (n.k9) parts.push(`🐕 Chiens K9 · ${n.k9.side === 'gang' ? '🐺 Illégal' : '🚓 Police'} <b>${esc(n.k9.name || '')}</b>`);
     if (n.exchange) parts.push(`🪙 Bureau de change <b>${esc(n.exchange.name)}</b> · 100 $ → ${n.exchange.toPesos} pesos · 100 pesos → ${n.exchange.toCash} $`);
     if (n.hours) parts.push(`🕘 ${n.hours.from}h → ${n.hours.to}h`);
     const jl = (n.jobs && n.jobs.length ? n.jobs : (n.garage && n.garage.jobs)) || [];
@@ -1337,6 +1338,7 @@ function toPedEdit(r) {
         clPesos: !!(n.clothing && n.clothing.currency === 'pesos'),
         clBag: (n.clothing && n.clothing.bagColor) || 'auto',
         phoneOn: !!n.phoneshop,
+        k9On: !!n.k9, k9Side: n.k9 ? n.k9.side : 'police', k9Name: n.k9 ? (n.k9.name || '') : 'Centre cynophile',
         phName: n.phoneshop ? n.phoneshop.name : 'ElyAura Store',
         exchangeOn: !!n.exchange,
         xName: n.exchange ? n.exchange.name : 'Bureau de change',
@@ -1718,6 +1720,7 @@ function pedEditPayload(p) {
             bagColor: p.clBag && p.clBag !== 'auto' ? p.clBag : null } : null,
         exchange: p.exchangeOn ? { name: String(p.xName || '').trim(), toPesos: num(p.xToPesos, 100), toCash: num(p.xToCash, 100) } : null,
         phoneshop: p.phoneOn ? { name: String(p.phName || '').trim() } : null,
+        k9: p.k9On ? { side: p.k9Side === 'gang' ? 'gang' : 'police', name: String(p.k9Name || '').trim() } : null,
         barber: p.barberOn ? {
             name: String(p.bbName || '').trim(),
             prices: Object.fromEntries(BARBER_PRICES_GET().map((x) => [x.k, Math.max(0, Math.floor(num(p.bbPrices[x.k], 0)))])),
@@ -2087,6 +2090,7 @@ function pedEditor() {
                 ${tog('lgOn', '🔫 LaserGame', 'PVP laser, mode Zombie, classements et rangs (ressource elyzea_lasergame)')}
                 ${tog('exchangeOn', '🪙 Bureau de change', 'Argent liquide ⇄ pesos (ressource elyzea_change)')}
                 ${tog('phoneOn', '📱 Vendeur de téléphones', 'Les 6 ElyAura : vitrine, liquide ou carte (ElyAura 6 : abonnés Royale)')}
+                ${tog('k9On', '🐕 Chiens K9', 'Choisir son chien : centre cynophile (police) ou éleveur (illégal) · elyzea_police')}
             </div>
             ${p.phoneOn ? `<div class="card recipe"><h3 class="sub-h" style="font-size:17px">📱 Vendeur de téléphones</h3>
                 <p class="hint">En parlant à ce PNJ (E), les joueurs voient les 6 ElyAura (rendu, prix, ce que chaque modèle apporte) et achètent en liquide ou par carte.
@@ -2094,6 +2098,15 @@ function pedEditor() {
                 <div style="max-width:360px"><label>Nom affiché</label><input class="input" data-pe="phName" value="${esc(p.phName)}" placeholder="ElyAura Store"></div>
             </div>` : ''}
             ${p.exchangeOn ? exchangeCard(p) : ''}
+            ${p.k9On ? `<div class="card recipe"><h3 class="sub-h" style="font-size:17px">🐕 Chiens K9</h3>
+                <p class="hint">En parlant à ce PNJ (E), le joueur choisit son chien (race avec aperçu, spécialité, nom).
+                    <b>Police</b> : agents dont la formation « Maître-chien (K-9) » est validée (ordinateur LSPD › Formations).
+                    <b>Illégal</b> : membres d'un gang / organisation / cartel dont le grade a la permission « k9 » (elyzea_illegal).
+                    Pose un PNJ de chaque côté : un policier pour la police, un autre PNJ (ex. éleveur) pour l'illégal. Une fois le chien choisi, menu rapide : touche <b>K</b>.</p>
+                <div class="form-grid" style="grid-template-columns:repeat(2, minmax(180px,1fr));max-width:560px">
+                    <div><label>Pour qui</label><select class="input" data-pe="k9Side"><option value="police" ${p.k9Side !== 'gang' ? 'selected' : ''}>🚓 Police (centre cynophile)</option><option value="gang" ${p.k9Side === 'gang' ? 'selected' : ''}>🐺 Illégal (éleveur)</option></select></div>
+                    <div><label>Nom affiché</label><input class="input" data-pe="k9Name" value="${esc(p.k9Name)}" placeholder="${p.k9Side === 'gang' ? 'Éleveur' : 'Centre cynophile'}"></div>
+                </div></div>` : ''}
             ${p.pvpOn ? `<div class="card recipe"><h3 class="sub-h" style="font-size:17px">⚔️ Arène PvP</h3>
                 <p class="hint">En parlant à ce PNJ (E), les joueurs ouvrent le menu des parties : créer, rejoindre, miser, parier.
                     Les arènes se règlent en jeu avec les commandes <b>/pvp_arena_*</b> (voir le README de pvp_arena). Nécessite la ressource <b>pvp_arena</b>.</p>

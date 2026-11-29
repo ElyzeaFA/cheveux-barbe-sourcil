@@ -13,6 +13,7 @@ local ANIM = { dict = 'anim@heists@prison_heiststation@cop_reactions', clip = 'c
 function LC.Notify(text, kind) pcall(function() exports.elyzea_core:Notify(text, kind or 'inform', nil, 'LSPD') end) end
 
 local function Focus(on)
+    if type(PoliceC) == 'table' and PoliceC.Focus then return PoliceC.Focus('lspd', on == true) end
     SetNuiFocus(on, on)
     SetNuiFocusKeepInput(false)
 end
@@ -110,6 +111,8 @@ RegisterNUICallback('lspd_close', function(_, cb) cb({}) CloseOS() LC.ui = nil e
 -- L'ordinateur se met en veille pendant que le MDT est ouvert, puis revient tel quel.
 RegisterNUICallback('lspd_app', function(body, cb)
     cb({})
+    -- L'ordinateur n'ouvre plus d'autre interface (la tablette reste dans le menu F6)
+    do return end
     if body.app ~= 'mdt' or not LC.open or LC.mdt then return end
     if not (PoliceC and PoliceC.OpenTablet and PoliceC.IsOpen) then return LC.Notify('MDT indisponible.', 'error') end
     if PoliceC.Can and not PoliceC.Can('tablet') then return LC.Notify('Votre grade ne donne pas accès au MDT.', 'error') end
@@ -196,4 +199,4 @@ TriggerEvent('chat:addSuggestion', '/' .. LspdConfig.Photos.command, 'LSPD : pre
 AddEventHandler('onResourceStop', function(res)
     if res == GetCurrentResourceName() and (LC.open or LC.admin or LC.ui) then SetNuiFocus(false, false) Anim(false) end
 end)
-RegisterCommand('lspd_debloquer', function() CloseOS(true) LC.ui = nil SetNuiFocus(false, false) LspdNUI({ action = 'hideAll' }) end, false)
+RegisterCommand('lspd_debloquer', function() CloseOS(true) LC.ui = nil Focus(false) SetNuiFocus(false, false) LspdNUI({ action = 'hideAll' }) end, false)

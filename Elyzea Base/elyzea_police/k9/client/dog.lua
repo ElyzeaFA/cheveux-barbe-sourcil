@@ -211,6 +211,56 @@ local function unboard(d)
     ClearPedTasksImmediately(d.ped)
 end
 
+-- Véhicule le plus proche du maître (qui peut prendre un chien)
+function K9C.NearestVehicle(maxDist)
+    local me = PlayerPedId()
+    local own = GetVehiclePedIsIn(me, false)
+    if own ~= 0 and canCarry(own) then return own end
+    local mc, best, bd = GetEntityCoords(me), nil, maxDist or 8.0
+    for _, veh in ipairs(GetGamePool('CVehicle')) do
+        local dd = #(GetEntityCoords(veh) - mc)
+        if dd <= bd and canCarry(veh) then best, bd = veh, dd end
+    end
+    return best
+end
+
+-- Ordre « Monte » : le chien va au véhicule le plus proche et s'installe (il y reste, même si le maître n'est pas dedans)
+function K9C.LoadVehicle()
+    local d = K9C.dog
+    if not d or not DoesEntityExist(d.ped) then return K9C.Notify('Sors ton chien d\'abord.', 'error') end
+    if d.veh then return K9C.Notify(('%s est déjà dans un véhicule.'):format(d.name), 'inform') end
+    local veh = K9C.NearestVehicle(8.0)
+    if not veh then return K9C.Notify('Aucun véhicule à moins de 8 m (voiture avec des places).', 'error') end
+    if GetEntitySpeed(veh) > 2.0 then return K9C.Notify('Le véhicule doit être à l\'arrêt.', 'error') end
+    d.busy = true
+    ClearPedTasks(d.ped)
+    TaskGoToEntity(d.ped, veh, -1, 1.8, 3.0, 1073741824, 0)
+    local t = GetGameTimer() + 7000
+    while K9C.dog == d and DoesEntityExist(veh) and #(GetEntityCoords(d.ped) - GetEntityCoords(veh)) > 2.8 and GetGameTimer() < t do Wait(150) end
+    if K9C.dog ~= d then return end
+    d.busy = false
+    if not DoesEntityExist(veh) then return end
+    if board(d, veh) then
+        d.loaded = true
+        K9C.Vocal(d.ped, 'BARK')
+        K9C.Notify(('%s est monté dans le véhicule.'):format(d.name), 'success')
+    else
+        K9C.Notify('Plus de place libre à l\'arrière ni à l\'avant.', 'error')
+    end
+end
+
+-- Ordre « Descends » : le chien sort du véhicule et revient au pied
+function K9C.UnloadVehicle()
+    local d = K9C.dog
+    if not d or not DoesEntityExist(d.ped) then return K9C.Notify('Sors ton chien d\'abord.', 'error') end
+    if not d.veh then return K9C.Notify(('%s n\'est pas dans un véhicule.'):format(d.name), 'inform') end
+    d.loaded = nil
+    unboard(d)
+    d.mode = 'follow'
+    if IsPedInAnyVehicle(PlayerPedId(), false) then d.mode = 'stay' TaskStandStill(d.ped, -1) d.task = 'stay' end
+    K9C.Notify(('%s est descendu.'):format(d.name), 'success')
+end
+
 -- ---------------------------------------------------------------------
 --  Boucle de comportement (une seule, 300 ms, seulement quand le chien est sorti)
 -- ---------------------------------------------------------------------
@@ -251,7 +301,9 @@ local function step(d, owner, now)
     -- véhicule du maître
     local oveh = GetVehiclePedIsIn(owner, false)
     if d.veh then
-        if oveh ~= d.veh or not DoesEntityExist(d.veh) then unboard(d) end
+        -- installé sur ordre (« Monte ») : il reste dans le véhicule jusqu'à « Descends »
+        if not DoesEntityExist(d.veh) then d.loaded = nil unboard(d)
+        elseif not d.loaded and oveh ~= d.veh then unboard(d) end
         return
     end
     if oveh ~= 0 then
