@@ -1,2 +1,3 @@
 Serveur cfg/secrets.cfg
 __pycache__/
+**/tests/shots/
