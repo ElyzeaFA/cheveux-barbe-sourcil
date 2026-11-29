@@ -920,3 +920,11 @@ body.quick-open #reporthud, #app:not(.hidden) ~ #reporthud { display: none; }
 .tp-go { color: var(--signal); font-size: 18px; opacity: .6; transition: opacity .15s; }
 .tp-dest:hover .tp-go { opacity: 1; }
 @keyframes tpIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* Feux d'artifice */
+.fw-kinds { display: flex; flex-wrap: wrap; gap: 6px; }
+.fw-colors { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.fw-sw { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line); cursor: pointer; padding: 0; }
+.fw-sw.on { border-color: #fff; box-shadow: 0 0 0 2px var(--signal); }
+.fw-sw.mini { width: 16px; height: 16px; display: inline-block; cursor: default; vertical-align: middle; }
+.fw-colors input[type=color] { width: 36px; height: 30px; border: none; background: none; cursor: pointer; }

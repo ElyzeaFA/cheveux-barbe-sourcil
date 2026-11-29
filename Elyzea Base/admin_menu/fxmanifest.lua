@@ -59,6 +59,7 @@ client_scripts {
     'client/agences.lua',
     'client/sharks.lua',
     'client/shop.lua',
+    'client/fireworks.lua',           -- feux d'artifice (particules + bruit)
 }
 
 server_scripts {
@@ -116,6 +117,7 @@ server_scripts {
     'server/loisirs.lua',
     'server/tv.lua',
     'server/lettres.lua',
+    'server/fireworks.lua',           -- feux d'artifice : lieux, spectacles, diffusion
 }
 
 ui_page 'html/index.html'
@@ -188,5 +190,6 @@ files {
     'html/loisirs.js',
     'html/tv.js',
     'html/lettres.js',
+    'html/fireworks.js',
     'html/logo.png',
 }

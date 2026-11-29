@@ -313,6 +313,12 @@ do
         meta.lspd1 = true
         Storage.save('meta', meta)
     end
+    if not meta.fireworks1 then
+        -- Feux d'artifice : SuperAdmin (le Fondateur a toujours tout)
+        if Ranks.superadmin then Ranks.superadmin.perms.fireworks_manage = true end
+        meta.fireworks1 = true
+        Storage.save('meta', meta)
+    end
     if not meta.entreprises1 then
         -- Modération des entreprises des joueurs (elyzea_entreprises) : SuperAdmin (le Fondateur a toujours tout)
         if Ranks.superadmin then Ranks.superadmin.perms.entreprises_manage = true end
