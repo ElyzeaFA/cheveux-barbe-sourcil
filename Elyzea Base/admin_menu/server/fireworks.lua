@@ -12,10 +12,12 @@ local AM = AdminMenu
 local FW = Storage.load('fireworks', { shows = {}, spots = {}, seq = 0 })
 FW.shows, FW.spots, FW.seq = FW.shows or {}, FW.spots or {}, tonumber(FW.seq) or 0
 
-local STYLES = { 'bouquet', 'etoile', 'pluie', 'traine', 'anneau', 'spirale', 'rafale', 'palmier', 'crepitant', 'fontaine' }
+local STYLES = { 'bouquet', 'etoile', 'pluie', 'traine', 'anneau', 'spirale', 'rafale', 'palmier', 'crepitant', 'fontaine',
+    -- feux créés pour Elyzea (plusieurs couches d'effets)
+    'chrysantheme', 'pivoine', 'saule', 'double_anneau', 'crossette', 'scintillant', 'cascade', 'arc_en_ciel', 'tourbillon', 'bombe', 'comete' }
 local SYMBOLS = { 'coeur', 'etoile', 'cercle', 'smiley', 'losange', 'fleur', 'eclair', 'couronne', 'fleche', 'note' }
 local KINDS = { burst = true, volley = true, symbol = true, text = true, fountain = true }
-local LIMITS = { steps = 80, duration = 900, text = 24, minH = 25, maxH = 260, range = 900 }
+local LIMITS = { steps = 80, duration = 900, text = 24, minH = 25, maxH = 350, range = 1500, maxSize = 4 }
 local set = function(list) local s = {} for _, k in ipairs(list) do s[k] = true end return s end
 local STYLE_OK, SYMBOL_OK = set(STYLES), set(SYMBOLS)
 
@@ -37,9 +39,29 @@ local PRESETS = {
     } },
     { id = 'preset_amour', name = 'Déclaration d\'amour', preset = true, steps = {
         { t = 0, kind = 'volley', style = 'bouquet', color = '#ff4d8d', height = 90, size = 1, count = 3, spread = 30 },
-        { t = 4, kind = 'symbol', symbol = 'coeur', color = '#ff2d55', height = 115, size = 1.2 },
-        { t = 10, kind = 'text', text = 'JE T\'AIME', color = '#ff4d8d', height = 120, size = 1 },
+        { t = 4, kind = 'symbol', symbol = 'coeur', color = '#ff2d55', height = 140, size = 1.4 },
+        { t = 10, kind = 'text', text = 'JE T\'AIME', color = '#ff4d8d', height = 150, size = 1.2 },
         { t = 18, kind = 'volley', style = 'pluie', color = '#ffd166', height = 100, size = 1, count = 5, spread = 60 },
+    } },
+    { id = 'preset_final', name = 'Grand final (45 s)', preset = true, steps = {
+        { t = 0, kind = 'burst', style = 'comete', color = '#00e5ff', height = 160, size = 1.3 },
+        { t = 3, kind = 'volley', style = 'chrysantheme', color = 'multi', height = 140, size = 1.3, count = 4, spread = 90 },
+        { t = 8, kind = 'burst', style = 'arc_en_ciel', color = 'multi', height = 170, size = 1.4 },
+        { t = 12, kind = 'volley', style = 'saule', color = '#ffd166', height = 160, size = 1.4, count = 5, spread = 120 },
+        { t = 18, kind = 'burst', style = 'tourbillon', color = '#a855f7', height = 150, size = 1.4 },
+        { t = 22, kind = 'volley', style = 'crossette', color = 'multi', height = 140, size = 1.2, count = 6, spread = 110 },
+        { t = 27, kind = 'volley', style = 'double_anneau', color = 'multi', height = 160, size = 1.4, count = 4, spread = 100 },
+        { t = 31, kind = 'volley', style = 'scintillant', color = '#ffffff', height = 170, size = 1.4, count = 6, spread = 130 },
+        { t = 35, kind = 'volley', style = 'pivoine', color = 'multi', height = 150, size = 1.5, count = 10, spread = 150 },
+        { t = 38, kind = 'burst', style = 'bombe', color = '#ffd166', height = 200, size = 2.2 },
+        { t = 39.5, kind = 'burst', style = 'bombe', color = '#ff3b3b', height = 190, size = 2, x = -60 },
+        { t = 39.5, kind = 'burst', style = 'bombe', color = '#3b82f6', height = 190, size = 2, x = 60 },
+    } },
+    { id = 'preset_nouvel_an', name = 'Bonne année', preset = true, steps = {
+        { t = 0, kind = 'volley', style = 'cascade', color = 'multi', height = 140, size = 1.2, count = 3, spread = 80 },
+        { t = 5, kind = 'text', text = 'BONNE ANNEE', color = '#ffd166', height = 160, size = 1.2 },
+        { t = 14, kind = 'volley', style = 'chrysantheme', color = 'multi', height = 150, size = 1.4, count = 6, spread = 120 },
+        { t = 20, kind = 'burst', style = 'bombe', color = 'multi', height = 200, size = 2.2 },
     } },
 }
 
@@ -69,7 +91,7 @@ end
 -- Étape validée (tout ce qui vient de l'interface est revérifié ici)
 local function step(s)
     if type(s) ~= 'table' or not KINDS[s.kind] then return nil end
-    local out = { t = num(s.t, 0, LIMITS.duration, 0), kind = s.kind, color = color(s.color), size = num(s.size, 0.4, 3, 1), x = num(s.x, -150, 150, 0) }
+    local out = { t = num(s.t, 0, LIMITS.duration, 0), kind = s.kind, color = color(s.color), size = num(s.size, 0.4, LIMITS.maxSize, 1), x = num(s.x, -150, 150, 0) }
     out.height = s.kind == 'fountain' and 0 or num(s.height, LIMITS.minH, LIMITS.maxH, 100)
     if s.kind == 'burst' or s.kind == 'volley' or s.kind == 'fountain' then
         out.style = STYLE_OK[s.style] and s.style or (s.kind == 'fountain' and 'fontaine' or 'bouquet')

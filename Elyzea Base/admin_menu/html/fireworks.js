@@ -12,11 +12,13 @@
         sub: 'Organise un feu d\'artifice : où, quels styles, des symboles (cœur, étoile…) ou un texte écrit dans le ciel. Tout le monde le voit et l\'entend.',
         show: () => has('fireworks_manage') && !!(D && D.fireworks),
     });
-    const STYLE_L = { bouquet: 'Bouquet', etoile: 'Étoile', pluie: 'Pluie d\'or', traine: 'Traînées', anneau: 'Anneau', spirale: 'Spirale', rafale: 'Rafale', palmier: 'Palmier', crepitant: 'Crépitant', fontaine: 'Fontaine (sol)' };
+    const STYLE_L = { bouquet: 'Bouquet', etoile: 'Étoile', pluie: 'Pluie d\'or', traine: 'Traînées', anneau: 'Anneau', spirale: 'Spirale', rafale: 'Rafale', palmier: 'Palmier', crepitant: 'Crépitant', fontaine: 'Fontaine (sol)',
+        chrysantheme: '✨ Chrysanthème', pivoine: '✨ Pivoine', saule: '✨ Saule pleureur (or)', double_anneau: '✨ Double anneau', crossette: '✨ Crossette (se divise en 4)',
+        scintillant: '✨ Scintillant', cascade: '✨ Cascade', arc_en_ciel: '✨ Arc-en-ciel', tourbillon: '✨ Tourbillon', bombe: '💥 Bombe géante', comete: '✨ Comète' };
     const SYMBOL_L = { coeur: '❤ Cœur', etoile: '★ Étoile', cercle: '◯ Cercle', smiley: '☺ Smiley', losange: '◆ Losange', fleur: '✿ Fleur', eclair: '⚡ Éclair', couronne: '♛ Couronne', fleche: '➜ Flèche', note: '♫ Note' };
     const KIND_L = { burst: 'Bouquet', volley: 'Volée', fountain: 'Fontaine', symbol: 'Symbole', text: 'Texte' };
     const COLORS = ['multi', '#ff3b3b', '#ff4d8d', '#ffd166', '#ff9f1c', '#22c55e', '#3b82f6', '#a855f7', '#ffffff', '#00e5ff'];
-    const F = { where: 'front', distance: 120, spot: '', target: '', kind: 'burst', style: 'bouquet', symbol: 'coeur', text: '', color: 'multi', height: 100, size: 1, count: 5, spread: 40, x: 0, steps: [], label: '', editId: null, t: 0 };
+    const F = { where: 'front', distance: 180, spot: '', target: '', kind: 'burst', style: 'chrysantheme', symbol: 'coeur', text: '', color: 'multi', height: 140, size: 1.5, count: 5, spread: 40, x: 0, steps: [], label: '', editId: null, t: 0 };
     const send = (name, data = {}) => action('fireworks', { name, data });
 
     const where = () => ({ where: F.where, distance: Number(F.distance), spot: Number(F.spot) || null, target: Number(F.target) || null });
@@ -57,7 +59,7 @@
                 ${F.kind === 'volley' || F.kind === 'fountain' ? `<div><label>Nombre</label><input class="input" type="number" min="1" max="20" data-fk="count" value="${esc(F.count)}"></div>
                     <div><label>Largeur (m)</label><input class="input" type="number" min="0" max="150" data-fk="spread" value="${esc(F.spread)}"></div>` : ''}
                 ${F.kind !== 'fountain' ? `<div><label>Hauteur (m)</label><input class="input" type="number" min="${fw.limits.minH}" max="${fw.limits.maxH}" data-fk="height" value="${esc(F.height)}"></div>` : ''}
-                <div><label>Taille</label><input class="input" type="number" step="0.1" min="0.4" max="3" data-fk="size" value="${esc(F.size)}"></div>
+                <div><label>Taille</label><input class="input" type="number" step="0.1" min="0.4" max="${fw.limits.maxSize || 4}" data-fk="size" value="${esc(F.size)}"></div>
                 <div><label>Décalage gauche / droite (m)</label><input class="input" type="number" min="-150" max="150" data-fk="x" value="${esc(F.x)}"></div>
             </div>
             <label style="margin-top:10px;display:block">Couleur</label>
@@ -93,7 +95,7 @@
         const b = ev.target.closest('[data-fw],[data-fwkind],[data-fwcolor],[data-fwdel],[data-fwtest],[data-fwshow],[data-fwload],[data-fwshowdel],[data-fwspotdel]');
         if (!b) return;
         const ds = b.dataset;
-        if (ds.fwkind) { F.kind = ds.fwkind; if (F.kind === 'text' || F.kind === 'symbol') F.height = Math.max(F.height, 110); return render(); }
+        if (ds.fwkind) { F.kind = ds.fwkind; if (F.kind === 'text' || F.kind === 'symbol') F.height = Math.max(F.height, 150); return render(); }
         if (ds.fwcolor) { F.color = ds.fwcolor; return render(); }
         if (ds.fwdel) { F.steps.splice(Number(ds.fwdel), 1); return render(); }
         if (ds.fwtest) { const s = { ...F.steps[Number(ds.fwtest)], t: 0 }; send('launch', { ...where(), steps: [s], label: 'Essai' }); return later(); }
@@ -163,6 +165,19 @@
             o.connect(g); g.connect(a.destination); o.start(at); o.stop(at + 1.55);
             noise(a, at, 1.4, 'bandpass', 3000, 2, 0.05 * vol, 0.08);
         },
+    };
+    // grosse bombe : détonation plus grave et plus longue, avec un grondement qui roule
+    SOUNDS.big = (a, at, vol, dist) => {
+        SOUNDS.boom(a, at, vol, dist);
+        const o = a.createOscillator(); const g = a.createGain();
+        o.type = 'sine'; o.frequency.setValueAtTime(55, at); o.frequency.exponentialRampToValueAtTime(24, at + 1.2);
+        g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(0.8 * vol, at + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, at + 1.6);
+        o.connect(g); g.connect(a.destination); o.start(at); o.stop(at + 1.65);
+        noise(a, at + 0.05, 2.6, 'lowpass', 260, 0.6, 0.7 * vol, 0.04);
+    };
+    // petits pétards secs (crossette, cascade)
+    SOUNDS.pop = (a, at, vol) => {
+        for (let i = 0; i < 4; i++) noise(a, at + i * 0.07 + Math.random() * 0.05, 0.18, 'bandpass', 1200 + Math.random() * 800, 0.9, 0.6 * vol, 0.002);
     };
     window.addEventListener('message', (ev) => {
         const m = ev.data || {};
