@@ -121,7 +121,7 @@ exports('GetGroupList', function()
 end)
 
 -- ---------------------------------------------------------
---  Exports pour elyzea_labs (laboratoires des groupes)
+--  Exports pour d'autres ressources (groupes)
 -- ---------------------------------------------------------
 -- Groupe d'un joueur avec l'identifiant du grade (droits par grade dans les laboratoires)
 exports('GetPlayerGroupFull', function(src)

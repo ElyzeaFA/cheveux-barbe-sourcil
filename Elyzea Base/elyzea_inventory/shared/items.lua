@@ -95,7 +95,7 @@ Items = {
     weed_pouch       = { label = 'Pochon de weed', weight = 50, stack = true, max = 200 },
     cocaine          = { label = 'Cocaïne', weight = 50, stack = true, max = 200 },
     dried_mushroom   = { label = 'Champignons séchés', weight = 30, stack = true, max = 200 },
-    ketamine         = { label = 'Kétamine', weight = 20, stack = true, max = 100, icon = '🐴', description = 'Drogue (elyzea_drogues). Clic droit › Utiliser.' },
+    ketamine         = { label = 'Kétamine', weight = 20, stack = true, max = 100, icon = '🐴', description = 'Ancien objet de drogue : ne sert plus.' },
     metal_scrap      = { label = 'Ferraille', weight = 200, stack = true, max = 500 },
     gun_parts_light  = { label = 'Pièces d\'armes légères', weight = 300, stack = true, max = 100 },
     gun_parts_medium = { label = 'Pièces d\'armes moyennes', weight = 500, stack = true, max = 100 },
@@ -394,10 +394,12 @@ Items.farm_feed = { label = 'Aliment pour bétail', weight = 1000, stack = true,
     description = 'Pour les animaux de la ferme : ALT sur un animal d\'enclos › Nourrir.' }
 Items.farm_egg = { label = 'Œuf frais', weight = 60, stack = true, max = 30, icon = '🥚', description = 'Ramassé à la basse-cour de la ferme.' }
 
--- ───────── Drogues (elyzea_drogues) : graines, culture, ingrédients, intermédiaires, produits finis ─────────
--- Les drogues finies sont « utilisables » (consommation gérée par elyzea_drogues). Recettes : elyzea_drogues/config/recipes.lua
+-- ───────── Anciens objets de drogue (ancien système elyzea_drogues, retiré) ─────────
+-- Gardés pour ne rien faire disparaître des inventaires existants ; ils ne servent plus à rien (sauf ceux
+-- repris par elyzea_trafic : weed_seed, plant_pot, grow_lamp, fertilizer, coca_leaf, meth_chemicals).
 do
-    local function D(label, weight, icon, desc, usable) return { label = label, weight = weight, stack = true, max = 200, icon = icon, close = usable == true, description = desc } end
+    local OLD = 'Ancien objet de drogue : ne sert plus (le trafic passe par elyzea_trafic).'
+    local function D(label, weight, icon) return { label = label, weight = weight, stack = true, max = 200, icon = icon, description = OLD } end
     local V = { { '', 'Weed', '' }, { '_ww', 'White Widow', '' }, { '_ph', 'Purple Haze', '' }, { '_custom', 'Variété maison', '' } }
     -- Cannabis : graines (les variétés White Widow et Purple Haze reprennent les objets existants du serveur)
     Items.weed_seed                = D('Graine de weed', 5, '🌱', 'Variété : Weed (fumée verte). À planter dans un pot (ALT sur le pot).')
@@ -510,6 +512,48 @@ do
     Items.shroom_cake_l = cake('Gros gâteau aux champignons', 650, '🎂', 'Effet hallucinogène très fort et très long. Utiliser pour le manger. Clic droit › Renommer.')
     Items.weed_pouch.close, Items.cocaine.close, Items.ketamine.close = true, true, true
 end
+-- ───────── Trafic (ressource elyzea_trafic) ─────────
+-- Bruts (récolte, labo : métadonnée « quality ») → mélangeur → produits finis (métadonnées : nom de variété,
+-- effets, qualité, valeur). Le libellé et la description affichés viennent des métadonnées de chaque lot.
+do
+    local function T(label, weight, icon, desc, extra)
+        local it = { label = label, weight = weight, stack = true, max = 200, icon = icon, description = desc }
+        for k, v in pairs(extra or {}) do it[k] = v end
+        return it
+    end
+    -- bruts
+    Items.weed_raw = T('Weed brute', 10, '🌿', 'Récoltée dans un pot. À passer au mélangeur (elyzea_trafic).')
+    Items.meth_raw = T('Méth brute', 10, '🔷', 'Sortie du four de labo. À passer au mélangeur.')
+    Items.coke_raw = T('Cocaïne brute', 10, '❄️', 'Sortie de la presse. À passer au mélangeur.')
+    -- produits finis (utilisables : effets selon les métadonnées)
+    Items.weed_product = T('Weed (variété)', 10, '🥦', 'Produit fini. Clic droit › Utiliser pour consommer.', { close = true, max = 100 })
+    Items.meth_product = T('Méth (variété)', 10, '💎', 'Produit fini. Clic droit › Utiliser pour consommer.', { close = true, max = 100 })
+    Items.coke_product = T('Cocaïne (variété)', 10, '💠', 'Produit fini. Clic droit › Utiliser pour consommer.', { close = true, max = 100 })
+    -- graines, matières premières, ingrédients du mélangeur
+    Items.coca_seed    = T('Graine de coca', 5, '🌱', 'À planter dans un pot de culture (feuilles de coca → presse).')
+    Items.trafic_acid  = T('Acide (fictif)', 300, '🧪', 'Ingrédient de jeu : cuisson de méth au four de labo.')
+    Items.energy_drink = T('Boisson énergisante', 330, '🥫', 'Ingrédient du mélangeur : effet Vitesse.')
+    Items.gasoline     = T('Bidon d\'essence', 1000, '⛽', 'Ingrédient : presse de cocaïne et mélangeur (effet Paranoïa).', { max = 20 })
+    Items.iodine       = T('Iode', 100, '🟤', 'Ingrédient du mélangeur : effet Apesanteur.')
+    Items.mouthwash    = T('Bain de bouche', 250, '🫧', 'Ingrédient du mélangeur : effet Ivresse.')
+    Items.battery      = T('Pile', 50, '🔋', 'Ingrédient du mélangeur : effet Vitesse.')
+    -- postes à poser (Utiliser → placement)
+    Items.trafic_mixer = T('Station de mélange', 8000, '🧪', 'Utiliser dans ta propriété pour la poser.', { stack = false, close = true })
+    Items.trafic_oven  = T('Four de labo', 15000, '🔥', 'Utiliser dans ta propriété pour le poser (cuisson de méth).', { stack = false, close = true })
+    Items.trafic_press = T('Presse', 12000, '🗜️', 'Utiliser dans ta propriété pour la poser (cocaïne, affinage de weed).', { stack = false, close = true })
+    Items.trafic_shelf = T('Étagère de stockage', 6000, '🗄️', 'Utiliser dans ta propriété pour la poser (stock des employés).', { stack = false, close = true })
+    -- téléphone jetable
+    Items.burner_phone = T('Téléphone jetable', 150, '📱', 'Commandes des clients, prix, équipe. Utiliser ou /burner.', { stack = false, close = true })
+    -- objets repris de l'ancien système
+    Items.weed_seed.description = 'À planter dans un pot de culture (elyzea_trafic).'
+    Items.plant_pot.description = 'Utiliser dans ta propriété pour poser un pot de culture.'
+    Items.grow_lamp.label = 'Lampe UV'
+    Items.grow_lamp.close = true
+    Items.grow_lamp.description = 'Utiliser dans ta propriété pour la poser : les pots à moins de 3 m poussent plus vite et mieux.'
+    Items.fertilizer.description = 'Engrais : pousse plus rapide et meilleure qualité (pot de culture).'
+    if Items.watering_can then Items.watering_can.description = 'Ancien objet de culture : ne sert plus (arrosage : objet Eau).' end
+end
+
 -- ───────── Presse (ressource elyzea_presse : métier de journaliste) ─────────
 -- Matériel pris gratuitement au point « Matériel » de la rédaction (un de chaque, à rendre) ; utilisable
 -- seulement par un journaliste en service (vérifié par elyzea_presse, jamais consommé).
@@ -550,7 +594,10 @@ ImageAlias = {
     blood_bag = 'blood_bag_500.png', defibrillator = 'defibrilator.png', painkiller = 'painkillers.png',
     pizza = 'pizza_ham_slice.png', bread = 'WEAPON_BREAD.png', kurkakola = 'cola.png',
     weaponlicense = 'WEAPON_LICENSE.png',
-    -- drogues (elyzea_drogues)
+    -- trafic (elyzea_trafic)
+    weed_raw = 'weed.png', weed_product = 'weed_baggy.png', coke_product = 'cocaine_baggy.png', coke_raw = 'coke_small_brick.png',
+    meth_product = 'meth_tray.png', meth_raw = 'meth_tray.png', coca_seed = 'weed_seed.png', trafic_acid = 'hydrochloricacid.png',
+    -- anciens objets de drogue
     weed_seed = 'weed_seed.png', weed_seed_custom = 'weed_seed.png', weed_leaf_ww = 'weed.png', weed_leaf_ph = 'weed.png', weed_leaf_custom = 'weed.png',
     weed_bud = 'weed_baggy.png', weed_bud_custom = 'weed_baggy.png', weed_bud_wet = 'weed.png', weed_bud_wet_ww = 'weed.png', weed_bud_wet_ph = 'weed.png', weed_bud_wet_custom = 'weed.png', joint_ww = 'joint.png', joint_ph = 'joint.png', joint_custom = 'joint.png',
     weed_pouch_ww = 'weed_baggy.png', weed_pouch_ph = 'weed_baggy.png', weed_pouch_custom = 'weed_baggy.png',

@@ -803,7 +803,7 @@ local function slotData(st, i)
     return {
         name = it.name, label = (it.metadata and it.metadata.label) or d.label or it.name, count = it.count, slot = i,
         metadata = Shared.Copy(it.metadata or {}), weight = Shared.ItemWeight(it),
-        stack = d.stack == true, description = d.description,
+        stack = d.stack == true, description = (it.metadata and type(it.metadata.description) == 'string' and it.metadata.description) or d.description,
     }
 end
 

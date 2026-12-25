@@ -59,7 +59,7 @@ const CATS = [
     { id: 'tools',   ico: '🧰', label: 'Mes outils',         tabs: ['self', 'items', 'vehicles', 'staffjob'] },
     { id: 'server',  ico: '🌍', label: 'Serveur et monde',   tabs: ['announce', 'world', 'events', 'map', 'tv', 'respawn', 'welcome'] },
     { id: 'eco',     ico: '💼', label: 'Économie et services', tabs: ['fuel', 'trunks', 'permis', 'sante', 'animaux', 'casino', 'loisirs', 'pvp', 'lasergame', 'manut', 'pier'] },
-    { id: 'illegal', ico: '🩸', label: 'Illégal',            tabs: ['illegal', 'drugsale', 'drogues', 'labs', 'tags', 'jewelry', 'bankheist', 'noirx', 'cachettes'] },
+    { id: 'illegal', ico: '🩸', label: 'Illégal',            tabs: ['illegal', 'tags', 'jewelry', 'bankheist', 'noirx', 'cachettes'] },
     { id: 'build',   ico: '🏗️', label: 'Construction',       tabs: ['editor'] },
     { id: 'admin',   ico: '⚙️', label: 'Administration',     tabs: ['staff', 'ranks', 'logs', 'wipe', 'keys'] },
     { id: 'other',   ico: '📦', label: 'Autres',             tabs: [] },
@@ -1130,16 +1130,6 @@ function edProps() {
         <p class="hint">Terminal posé sur la map : les policiers en service l'ouvrent avec <span class="keycap">E</span> : c'est un ordinateur LSPD (elyzea_police). Placement, rotation et déplacement comme un prop normal ; sauvegardé et remis après un redémarrage.</p>
         <div class="btn-row"><button class="btn primary" data-ed="place_prop" data-model="prop_laptop_01a" data-role="police_pc">💻 Placer un PC Police</button></div>
         ${ed.props.filter((r) => r.role === 'police_pc').map((r) => `<div class="inline" style="margin-top:6px"><span>💻 <b>PC Police</b> <span class="muted">#${r.id} · ${esc(r.model)}</span></span>
-            <span class="btn-row" style="margin:0"><button class="btn" data-ed="move" data-kind="prop" data-id="${r.id}">Déplacer / tourner</button>
-            <button class="btn" data-ed="tp" data-kind="prop" data-id="${r.id}">TP</button>
-            <button class="btn danger" data-ed="delete" data-kind="prop" data-id="${r.id}">Supprimer</button></span></div>`).join('')}
-        </div>
-
-        <div class="section"><h2>🎂 Pâtisserie : four et plan de travail (${ed.props.filter((r) => r.role === 'cake_oven' || r.role === 'cake_prep').length})</h2>
-        <p class="hint">Props fonctionnels pour les gâteaux aux champignons : <b>tout le monde</b> s'en sert avec <span class="keycap">E</span> (plan de travail : la pâte ; four : la cuisson). Placement, rotation et déplacement comme un prop normal ; sauvegardé et remis après un redémarrage (ressource elyzea_drogues).</p>
-        <div class="btn-row"><button class="btn primary" data-ed="place_prop" data-model="prop_cooker_03" data-role="cake_oven">🔥 Placer un four à gâteaux</button>
-            <button class="btn primary" data-ed="place_prop" data-model="prop_table_04" data-role="cake_prep">🥣 Placer un plan de travail (pâte)</button></div>
-        ${ed.props.filter((r) => r.role === 'cake_oven' || r.role === 'cake_prep').map((r) => `<div class="inline" style="margin-top:6px"><span>${r.role === 'cake_oven' ? '🔥 <b>Four à gâteaux</b>' : '🥣 <b>Plan de travail</b>'} <span class="muted">#${r.id} · ${esc(r.model)}</span></span>
             <span class="btn-row" style="margin:0"><button class="btn" data-ed="move" data-kind="prop" data-id="${r.id}">Déplacer / tourner</button>
             <button class="btn" data-ed="tp" data-kind="prop" data-id="${r.id}">TP</button>
             <button class="btn danger" data-ed="delete" data-kind="prop" data-id="${r.id}">Supprimer</button></span></div>`).join('')}

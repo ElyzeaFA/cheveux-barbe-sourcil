@@ -129,7 +129,8 @@ Config.Upgrades = {
         },
     },
     cannabis = {
-        enabled = true, label = 'Culture de cannabis (illégal)', price = 20000, payTo = 'none',
+        enabled = false, label = 'Culture de cannabis (illégal)',   -- désactivée : la culture se fait dans elyzea_trafic
+        price = 20000, payTo = 'none',
         maxPots = 3,              -- pots par logement (vérifié par le serveur)
         minDistance = 0.9,        -- entre deux pots
         water = { max = 100, perUse = 50, decayPerHour = 15, item = 'water' },
@@ -144,7 +145,7 @@ Config.Upgrades = {
             { pct = 85,  label = 'Floraison',   model = 'bkr_prop_weed_lrg_01a' },
             { pct = 100, label = 'Mature',      model = 'bkr_prop_weed_lrg_01b' },
         },
-        -- Mêmes objets qu'elyzea_drogues (aucun nouvel objet) : graine → feuilles récoltées
+        -- Mêmes objets que l'ancien elyzea_drogues (aucun nouvel objet) : graine → feuilles récoltées
         varieties = {
             { seed = 'weed_seed',                leaf = 'weed_leaf',        label = 'Weed',            minutes = 90,  yield = { 4, 6 } },
             { seed = 'weed_white-widow_seed',    leaf = 'weed_leaf_ww',     label = 'White Widow',     minutes = 120, yield = { 4, 6 } },

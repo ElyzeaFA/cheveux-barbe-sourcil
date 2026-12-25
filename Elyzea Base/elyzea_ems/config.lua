@@ -194,7 +194,7 @@ Config.DefaultGrades = {
 -- Ils viennent uniquement des consommations enregistrées par le serveur :
 --   · objets consommés dans l'inventaire (événement elyzea_inventory:usedItem), liste « items » ci-dessous ;
 --   · autres scripts (serveur) : exports.elyzea_ems:RecordConsumption(source, 'cocaine' [, quantité])
---     (elyzea_drogues enregistre ainsi chaque prise de drogue)
+--     (elyzea_trafic enregistre ainsi chaque prise de drogue)
 -- Rien n'est tiré au hasard. Sans données suffisantes, le résultat est « indéterminé ».
 -- ---------------------------------------------------------------------
 Config.Lab = {

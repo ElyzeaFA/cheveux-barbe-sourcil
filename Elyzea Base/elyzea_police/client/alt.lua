@@ -63,7 +63,7 @@ local ALT_PROVIDERS = {
     { res = 'elyzea_animaux', prefix = 'ani:', target = true },   -- animaux (les siens, ceux des autres, la ferme)
     { res = 'jewelry_heist', prefix = 'jewel:', target = true },
     { res = 'bank_heist', prefix = 'bank:', target = true },
-    { res = 'elyzea_drogues', prefix = 'drg:', target = true },   -- postes, récolte, pots et plantes, acheteurs (objets et PNJ)
+    { res = 'elyzea_trafic', prefix = 'trf:', target = true },    -- trafic : pots, mélangeur, labo, étagères, dealers, fournisseurs
     { res = 'elyzea_bebe_modele', prefix = 'bebe:', target = true }, -- bébé (porter, poser, prises) et poussette (installer, pousser, garer)
     { res = 'elyzea_tv', prefix = 'tv:', target = true },          -- télés à écran plat : télécommande YouTube, pause, volume, éteindre
     { res = 'elyzea_clothing', prefix = 'clo:', target = true },   -- chapeau / lunettes tombés au sol : ramasser, casser les lunettes
@@ -385,7 +385,7 @@ local function OpenMenu(ctx, x, y)
     return true
 end
 
--- Ouvre directement le menu ALT sur l'objet d'une ressource (ex. four à gâteaux avec E : elyzea_drogues)
+-- Ouvre directement le menu ALT sur l'objet d'une ressource (ex. un poste d'une ressource avec E)
 exports('OpenFor', function(ent)
     if active or menuOpen or IsPauseMenuActive() or C.AnyOpen() then return false end
     if not ent or ent == 0 or not DoesEntityExist(ent) then return false end
