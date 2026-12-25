@@ -71,11 +71,13 @@ function SIM.call(src, name, ...)
 end
 function RegisterCommand() end
 function GetCurrentResourceName() return 'elyzea_trafic' end
-function GetResourceState(res) if res == 'elyzea_police' then return 'started' end return 'missing' end
+function GetResourceState(res) if res == 'elyzea_police' or res == 'elyzea_illegal' then return 'started' end return 'missing' end
 function IsPlayerAceAllowed() return false end
 function GetPlayerName(src) return 'Joueur' .. src end
 function StopResource() return true end
-function joaat(s) return #tostring(s) end
+function joaat(s) local h = 0 for i = 1, #tostring(s) do h = (h * 31 + tostring(s):byte(i)) % 4294967296 end return h end
+GetHashKey = joaat
+function GetSelectedPedWeapon(ped) local p = SIM.players[ped - 1000] return p and (p.weapon or joaat('WEAPON_UNARMED')) or 0 end
 
 -- ---------------------------------------------------------------- joueurs
 function SIM.addPlayer(src, cid, x, y, z)
@@ -199,7 +201,15 @@ function Police:IsPolice(src) return SIM.police[src] == true end
 function Police:GetOnDutyCount() local n = 0 for _ in pairs(SIM.police) do n = n + 1 end return n end
 function Police:SendAlert(kind, pos, title, desc) SIM.alerts[#SIM.alerts + 1] = { kind = kind, pos = pos, title = title, desc = desc } end
 
-exports = setmetatable({ elyzea_core = Core, elyzea_inventory = Inv, elyzea_police = Police, elyzea_ems = { RecordConsumption = function() end } },
+-- groupes illégaux (elyzea_illegal) : SIM.groups[src] = { id, label, perms = { trafic_dealers = true } }
+SIM.groups = {}
+local Illegal = {}
+function Illegal:GetPlayerGroup(src) local g = SIM.groups[src] return g and { id = g.id, label = g.label } end
+function Illegal:HasGroupPermission(src, perm) local g = SIM.groups[src] return g ~= nil and (g.perms or {})[perm] == true end
+function Illegal:GetGroupInfo(id) for _, g in pairs(SIM.groups) do if g.id == id then return { id = id, label = g.label } end end end
+function Illegal:GetGroupOnline(id) local o = {} for s, g in pairs(SIM.groups) do if g.id == id and SIM.players[s] then o[#o + 1] = { src = s } end end return o end
+
+exports = setmetatable({ elyzea_core = Core, elyzea_inventory = Inv, elyzea_police = Police, elyzea_illegal = Illegal, elyzea_ems = { RecordConsumption = function() end } },
     { __call = function() end })
 
 -- ---------------------------------------------------------------- objets connus (comme elyzea_inventory/shared/items.lua)

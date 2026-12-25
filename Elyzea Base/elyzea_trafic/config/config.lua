@@ -156,6 +156,31 @@ Config.Dealers = {
     maxStockLines = 12,      -- lots différents dans le stock d'un dealer
     maxStockUnits = 300,
     models = { 'g_m_y_famca_01', 'g_m_y_ballaeast_01', 'g_m_y_mexgoon_02', 'a_m_y_soucent_02', 'g_m_y_salvagoon_01' },
+    -- Dealers de groupe (elyzea_illegal) : un membre dont le grade a la permission ci-dessous recrute pour son groupe ;
+    -- tous les membres qui ont cette permission le réapprovisionnent, récupèrent l'argent et sont prévenus.
+    -- Les autres recrutent un dealer personnel. Le chef du groupe a toujours la permission.
+    groups = {
+        enabled = true,
+        permission = 'trafic_dealers',   -- permission de grade d'elyzea_illegal (à cocher dans la tablette du groupe)
+        maxPerGroup = 4,
+    },
+    -- Dépouiller un dealer PNJ (joueurs armés, pas ses propres dealers ni ceux de son groupe, pas la police en service)
+    robbery = {
+        enabled = true,
+        seconds = 12,                -- durée de la menace (le propriétaire est prévenu dès le début)
+        requireWeapon = true,        -- arme en main (vérifié par le serveur)
+        minPolice = 0,               -- policiers en service minimum
+        dealerCooldownMinutes = 30,  -- un même dealer ne peut pas être redépouillé avant
+        robberCooldownMinutes = 10,  -- délai entre deux braquages pour un même joueur
+        share = { 0.30, 0.60 },      -- part du stock et de l'argent prise si le dealer cède
+        fleeShare = { 0.10, 0.25 },  -- part de l'argent seulement s'il s'enfuit
+        -- chances (0 à 1) selon la fidélité du dealer : base + fidélité × bonus ; le reste = il cède
+        flee = { base = 0.10, loyalty = 0.15 },
+        resist = { base = 0.05, loyalty = 0.15 },
+        heat = 12,                   -- chaleur ajoutée au braqueur
+        blipSeconds = 180,           -- point sur la carte du propriétaire et de son groupe
+        loyaltyLoss = 0.05,
+    },
     spots = {
         { id = 'grove',      label = 'Grove Street',      coords = vector3(114.2, -1960.6, 20.9),  heading = 30.0 },
         { id = 'chamberlain',label = 'Chamberlain Hills', coords = vector3(-180.0, -1630.0, 33.6), heading = 200.0 },

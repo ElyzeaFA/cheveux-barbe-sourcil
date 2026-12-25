@@ -49,6 +49,9 @@ class DB:
     def run(self, kind, sql, params):
         q = translate(sql)
         ps = [] if params is None else [params[i] for i in range(1, len(params) + 1)]
+        if 'information_schema.COLUMNS' in q:      # colonne présente ? (MariaDB/MySQL) → PRAGMA SQLite
+            cols = [r[1] for r in self.c.execute(f'PRAGMA table_info({ps[0]})')]
+            return 1 if ps[1] in cols else 0
         ps = [float(p) if isinstance(p, float) else p for p in ps]
         try:
             cur = self.c.execute(q, ps)
@@ -418,6 +421,104 @@ def main():
     run(30 * 60 * 1000)
     check(ev(f"T.GetHeat('{owner}')") < h0 or h0 == 0, 'la chaleur redescend avec le temps')
 
+    print('— dealers de groupe')
+    # groupe 7 « Les Verts » : 3 = membre avec la permission (recrute), 5 = autre membre avec la permission, 4 = membre sans permission
+    ex("SIM.addPlayer(3, 'G3', -180.0, -1630.0, 33.6) SIM.addPlayer(4, 'G4', -180.0, -1630.0, 33.6) SIM.addPlayer(5, 'G5', -180.0, -1630.0, 33.6)")
+    ex("SIM.groups[3] = { id = 7, label = 'Les Verts', perms = { trafic_dealers = true } }"
+       " SIM.groups[4] = { id = 7, label = 'Les Verts', perms = {} }"
+       " SIM.groups[5] = { id = 7, label = 'Les Verts', perms = { trafic_dealers = true } }")
+    for p_ in (3, 4, 5):
+        ex(f"SIM.fire({p_}, 'trafic:hello')")
+    info, _ = call(3, 'dealer:spotInfo', 'chamberlain')
+    check(info is not None and info.group == 'Les Verts', f'coin de deal : recrutement pour le groupe ({info.group if info else None})')
+    ok, msg = call(3, 'dealer:hire', 'chamberlain')
+    gdealer = ev('function() for id, d in pairs(T.dealers) do if d.spot == "chamberlain" then return id end end end')()
+    check(ok is True and ev(f'T.dealers[{gdealer}].group') == 7, f'dealer du groupe recruté ({msg})')
+    ex("exports.elyzea_inventory:AddItem(5, 'weed_product', 20, Mixing.BuildMeta('weed', 'Green Crack', { 'speed', 'glow' }, 80))")
+    gslot = ev("exports.elyzea_inventory:Search(5, 'slots', 'weed_product')[1].slot")
+    ok, r = call(5, 'dealer:deposit', gdealer, gslot, 20)
+    check(ok is True, 'un autre membre avec la permission réapprovisionne le dealer du groupe')
+    ok, why = call(4, 'dealer:info', gdealer)
+    check(ok is not None and ok.other, 'membre sans la permission : pas de gestion')
+    ok, why = call(4, 'dealer:collect', gdealer)
+    check(ok is False, f'membre sans la permission : pas de récupération ({why})')
+    for _ in range(6):
+        ex('T.DealerTick()')
+    gcash = ev(f'T.dealers[{gdealer}].cash')
+    msgs5 = ev("function() local n = 0 for _, m in ipairs(T.messages['G5'] or {}) do if m.from == 'dealer' then n = n + 1 end end return n end")()
+    check(gcash > 0 and msgs5 > 0, f'ventes du dealer du groupe ({gcash} $), les membres avec la permission sont prévenus')
+    d0 = ev("exports.elyzea_inventory:GetItemCount(5, 'black_money')")
+    ok, _ = call(5, 'dealer:collect', gdealer)
+    check(ok is True and ev("exports.elyzea_inventory:GetItemCount(5, 'black_money')") - d0 == gcash, 'un membre avec la permission récupère l\'argent')
+    team = ev("function() return T.MyDealers('G5', 5) end")()
+    check(len(list(team.values())) == 1 and team[1].group == 'Les Verts', 'onglet Équipe : le dealer du groupe apparaît')
+    pub = ev(f"function() return T.PublicDealer(T.dealers[{gdealer}], 'G4', 4).mine end")()
+    check(pub is False and ev(f"function() return T.PublicDealer(T.dealers[{gdealer}], 'G5', 5).mine end")() is True, 'PNJ : « Gérer » seulement pour les membres avec la permission')
+
+    print('— dépouiller un dealer')
+    # réapprovisionne le dealer du groupe pour le braquage
+    ex("exports.elyzea_inventory:AddItem(3, 'weed_product', 30, Mixing.BuildMeta('weed', 'Green Crack', { 'speed', 'glow' }, 80))")
+    gslot = ev("exports.elyzea_inventory:Search(3, 'slots', 'weed_product')[1].slot")
+    call(3, 'dealer:deposit', gdealer, gslot, 30)
+    ex(f"T.dealers[{gdealer}].cash = 1000")
+    ex("SIM.addPlayer(6, 'R6', -180.0, -1630.0, 33.6) SIM.fire(6, 'trafic:hello')")
+    ok, why = call(6, 'dealer:robStart', gdealer)
+    check(ok is False, f'sans arme : refusé ({why})')
+    ex("SIM.players[6].weapon = joaat('WEAPON_PISTOL') SIM.players[4].weapon = joaat('WEAPON_PISTOL') SIM.players[2].weapon = joaat('WEAPON_PISTOL')")
+    ok, why = call(4, 'dealer:robStart', gdealer)
+    check(ok is False, f'membre du même groupe : refusé ({why})')
+    ex("SIM.move(2, -180.0, -1630.0, 33.6)")
+    ok, why = call(2, 'dealer:robStart', gdealer)
+    check(ok is False, f'policier en service : refusé ({why})')
+    ex("SIM.client['trafic:dealerRobbed'] = {}")
+    ok, r = call(6, 'dealer:robStart', gdealer)
+    check(ok is True, 'braqueur armé : la menace commence')
+    alerted = sorted({e.target for e in ev("SIM.client['trafic:dealerRobbed']").values()})
+    check(alerted == [3, 5], f'alerte avec point sur la carte pour le recruteur et les membres avec la permission ({alerted})')
+    ok2, why = call(6, 'dealer:robFinish', r.token)
+    check(ok2 is False, 'braquage fini trop tôt : refusé')
+    ok, r = call(6, 'dealer:robStart', gdealer)
+    run(int(r.seconds * 1000))
+    ex("SIM.players[6].weapon = nil")
+    ok2, why = call(6, 'dealer:robFinish', r.token)
+    check(ok2 is False, f'arme rangée pendant la menace : raté ({why})')
+    ex("SIM.players[6].weapon = joaat('WEAPON_PISTOL')")
+    ok, r = call(6, 'dealer:robStart', gdealer)
+    run(int(r.seconds * 1000))
+    units0 = sum(e.count for e in ev(f'T.dealers[{gdealer}].stock').values())
+    ex("T.__RobOutcome = T.RobOutcome T.RobOutcome = function() return 'give' end")
+    dirty0 = ev("exports.elyzea_inventory:GetItemCount(6, 'black_money')")
+    ok, res = call(6, 'dealer:robFinish', r.token)
+    units1 = sum(e.count for e in ev(f'T.dealers[{gdealer}].stock').values())
+    got = ev("exports.elyzea_inventory:GetItemCount(6, 'weed_product')")
+    check(ok is True and res.outcome == 'give' and res.units == got == units0 - units1 and 0.3 * units0 - 1 <= got <= 0.6 * units0 + 1,
+          f'le dealer cède : {got} unités sur {units0} et {res.cash if ok else "?"} $ sale')
+    m = ev("exports.elyzea_inventory:Search(6, 'slots', 'weed_product')[1].metadata")
+    check(m.strainName == 'Green Crack' and m.quality == 80, 'les produits volés gardent leur variété et leur qualité')
+    check(ev("exports.elyzea_inventory:GetItemCount(6, 'black_money')") - dirty0 == res.cash and 300 <= res.cash <= 600, 'argent du dealer pris (30 à 60 %)')
+    check(ev("T.GetHeat('R6')") > 0, f"chaleur du braqueur ({ev(chr(84) + '.GetHeat(' + repr('R6') + ')'):.1f})")
+    lastmsg = ev("T.messages['G3'][#T.messages['G3']].text")
+    check('dépouiller' in lastmsg, f'le groupe est prévenu du résultat (« {lastmsg} »)')
+    ok, why = call(6, 'dealer:robStart', gdealer)
+    check(ok is False, f'pas deux braquages de suite ({why})')
+    # dealer personnel du joueur 1 : délai du braqueur, puis fuite
+    ex(f"SIM.move(6, 114.2, -1960.6, 20.9)")
+    ok, why = call(6, 'dealer:robStart', dealer)
+    check(ok is False, f'délai entre deux braquages pour le même joueur ({why})')
+    run(int(ev('Config.Dealers.robbery.robberCooldownMinutes')) * 60000 + 1000)
+    ex(f"T.dealers[{dealer}].cash = 2000 T.RobOutcome = function() return 'flee' end")
+    ok, r = call(6, 'dealer:robStart', dealer)
+    check(ok is True, 'dealer personnel : braquage possible après le délai')
+    run(int(r.seconds * 1000))
+    ok, res = call(6, 'dealer:robFinish', r.token)
+    check(ok is True and res.outcome == 'flee' and res.units == 0 and 200 <= res.cash <= 500, f'il s\'enfuit : argent seulement ({res.cash if ok else "?"} $)')
+    ex("T.RobOutcome = T.__RobOutcome")
+    # probabilités selon la fidélité
+    lo = ev("function() local n = {give=0,flee=0,resist=0} for i = 1, 1000 do local o = T.RobOutcome({ loyalty = 0 }, i / 1000) n[o] = n[o] + 1 end return n end")()
+    hi = ev("function() local n = {give=0,flee=0,resist=0} for i = 1, 1000 do local o = T.RobOutcome({ loyalty = 1 }, i / 1000) n[o] = n[o] + 1 end return n end")()
+    check(hi['give'] < lo['give'] and hi['resist'] > lo['resist'],
+          f"fidélité 0 : cède {lo['give'] / 10:.0f} %, fuit {lo['flee'] / 10:.0f} %, refuse {lo['resist'] / 10:.0f} % · fidélité 1 : {hi['give'] / 10:.0f} / {hi['flee'] / 10:.0f} / {hi['resist'] / 10:.0f} %")
+
     print('— persistance après redémarrage')
     ex("TriggerEvent('onResourceStop', 'elyzea_trafic')")
     lua2 = make_runtime(dbpath)
@@ -425,12 +526,28 @@ def main():
     G2 = lua2.globals()
     check(lua2.eval("T.PropByType('motel_pinkcage') ~= nil"), 'propriété rechargée')
     check(lua2.eval('U.count(T.stations)') == ev('U.count(T.stations)'), 'postes rechargés')
-    check(lua2.eval('U.count(T.dealers)') == 1, 'dealer rechargé')
+    check(lua2.eval('U.count(T.dealers)') == 2, 'dealers rechargés (personnel + groupe)')
     check(lua2.eval(f"U.count(T.clients['{owner}'])") == ev(f"U.count(T.clients['{owner}'])"), 'clients rechargés')
     lua2.execute("SIM.addPlayer(1, 'CID1', 1136.0, -989.5, 46.1) SIM.fire(1, 'trafic:hello')")
     check(lua2.eval(f"T.PriceOf('{owner}', '{o.strainKey}', 1)") == 60, 'prix fixé conservé')
     ok, info = lua2.eval("function() return SIM.call(1, 'biz:info', 'laverie_mirror') end")()
     check(ok is not False and ok is not None and ok.mine, f'commerce de blanchiment conservé ({info})')
+
+    check(lua2.eval(f"T.dealers[{gdealer}].group") == 7, 'dealer du groupe rechargé avec son groupe')
+
+    print('— ancienne base (sans la colonne du groupe)')
+    old = os.path.join(tmp, 'old.db')
+    c = sqlite3.connect(old)
+    c.execute("CREATE TABLE sched_dealers (id INTEGER PRIMARY KEY AUTOINCREMENT, owner_identifier TEXT NOT NULL, npc_model TEXT NOT NULL, coords TEXT NOT NULL, "
+              "heading FLOAT NOT NULL DEFAULT 0, commission_rate FLOAT NOT NULL DEFAULT 0.25, stock_json TEXT, cash_earned INT NOT NULL DEFAULT 0, "
+              "loyalty FLOAT NOT NULL DEFAULT 0.5, is_active INT NOT NULL DEFAULT 1, spot TEXT NOT NULL DEFAULT '', created_at TIMESTAMP)")
+    c.execute("INSERT INTO sched_dealers (owner_identifier, npc_model, coords, spot) VALUES ('X', 'g_m_y_famca_01', '{\"x\":1,\"y\":2,\"z\":3}', 'grove')")
+    c.commit()
+    c.close()
+    lua3 = make_runtime(old)
+    lua3.eval('function() SIM.run(10) end')()
+    cols = [r[1] for r in sqlite3.connect(old).execute('PRAGMA table_info(sched_dealers)')]
+    check('group_id' in cols and lua3.eval('U.count(T.dealers)') == 1, 'colonne group_id ajoutée, ancien dealer conservé (dealer personnel)')
 
     print()
     print(f'{COUNT[0] - len(FAILS)}/{COUNT[0]} vérifications OK')

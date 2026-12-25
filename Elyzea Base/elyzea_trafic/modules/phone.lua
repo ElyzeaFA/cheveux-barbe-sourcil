@@ -371,7 +371,7 @@ function T.PhoneData(src)
     return {
         heat = math.floor(T.GetHeat(owner)), zone = zone.label, zoneHeat = math.floor(T.zoneHeat[zone.id] or 0),
         orders = orders, messages = T.messages[owner] or {}, products = productsTab(owner), clients = clientsTab(owner),
-        samples = sampleItems(src), team = { dealers = T.MyDealers and T.MyDealers(owner) or {}, properties = T.MyProperties(owner),
+        samples = sampleItems(src), team = { dealers = T.MyDealers and T.MyDealers(owner, src) or {}, properties = T.MyProperties(owner),
         businesses = T.MyBusinesses and T.MyBusinesses(owner) or {} }, now = now(), maxPrice = 3,
     }
 end

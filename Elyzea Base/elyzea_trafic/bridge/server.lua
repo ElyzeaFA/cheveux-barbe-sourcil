@@ -206,6 +206,43 @@ function Bridge.RecordConsumption(source, substance)
     pcall(function() exports.elyzea_ems:RecordConsumption(source, substance, 1) end)
 end
 
+-- ---------------------------------------------------------------- groupes illégaux (elyzea_illegal)
+-- Groupe du joueur : { id, label } ou nil
+function Bridge.GetGroup(source)
+    if not started('elyzea_illegal') then return nil end
+    local ok, g = pcall(function() return exports.elyzea_illegal:GetPlayerGroup(source) end)
+    if ok and type(g) == 'table' and g.id then return { id = tonumber(g.id) or g.id, label = g.label } end
+    return nil
+end
+-- Permission de grade (le chef du groupe les a toutes)
+function Bridge.HasGroupPermission(source, perm)
+    if not started('elyzea_illegal') then return false end
+    local ok, r = pcall(function() return exports.elyzea_illegal:HasGroupPermission(source, perm) end)
+    return ok and r == true
+end
+function Bridge.GetGroupLabel(groupId)
+    if not started('elyzea_illegal') then return nil end
+    local ok, g = pcall(function() return exports.elyzea_illegal:GetGroupInfo(groupId) end)
+    return ok and type(g) == 'table' and g.label or nil
+end
+-- Joueurs connectés du groupe : { source, ... }
+function Bridge.GetGroupOnline(groupId)
+    if not started('elyzea_illegal') then return {} end
+    local ok, list = pcall(function() return exports.elyzea_illegal:GetGroupOnline(groupId) end)
+    local out = {}
+    if ok and type(list) == 'table' then for _, m in ipairs(list) do out[#out + 1] = tonumber(m.src) end end
+    return out
+end
+
+-- ---------------------------------------------------------------- arme en main
+function Bridge.IsArmed(source)
+    local ped = GetPlayerPed(source)
+    if not ped or ped == 0 then return false end
+    local w = GetSelectedPedWeapon(ped)
+    if not w or w == 0 then return false end
+    return (w % 4294967296) ~= (GetHashKey('WEAPON_UNARMED') % 4294967296)
+end
+
 -- ---------------------------------------------------------------- staff
 -- Permission admin_menu « trafic_manage » ou ACE « elyzea.trafic.admin » (console : toujours)
 function Bridge.IsAdmin(source)

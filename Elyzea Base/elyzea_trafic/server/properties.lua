@@ -30,8 +30,11 @@ function T.PublicStation(s, viewer)
     return { id = s.id, type = s.type, x = s.x, y = s.y, z = s.z, h = s.h, mine = s.owner == viewer,
              plant = d.plant, stage = d.stage or 0, busy = d.busyUntil and d.busyUntil > os.time() or nil }
 end
-function T.PublicDealer(d, viewer)
-    return { id = d.id, model = d.model, x = d.x, y = d.y, z = d.z, h = d.h, mine = d.owner == viewer, active = d.active }
+-- mine : le joueur peut gérer ce dealer (le sien, ou celui de son groupe avec la permission)
+function T.PublicDealer(d, viewer, src)
+    local mine = d.owner == viewer and not d.group
+    if src and T.CanManageDealer then mine = T.CanManageDealer(src, d) end
+    return { id = d.id, model = d.model, x = d.x, y = d.y, z = d.z, h = d.h, mine = mine, active = d.active, group = d.group ~= nil }
 end
 
 function T.SendWorld(src)
@@ -49,7 +52,7 @@ function T.SendWorld(src)
     local st = {}
     for _, s in pairs(T.stations) do st[#st + 1] = T.PublicStation(s, viewer) end
     local dl = {}
-    for _, d in pairs(T.dealers) do dl[#dl + 1] = T.PublicDealer(d, viewer) end
+    for _, d in pairs(T.dealers) do dl[#dl + 1] = T.PublicDealer(d, viewer, src) end
     TriggerClientEvent('trafic:world', src, { properties = props, businesses = biz, stations = st, dealers = dl })
 end
 
@@ -63,7 +66,7 @@ end
 function T.BroadcastDealer(d, removed)
     for src, id in pairs(T.online) do
         if removed then TriggerClientEvent('trafic:dealer', src, d.id, nil)
-        else TriggerClientEvent('trafic:dealer', src, d.id, T.PublicDealer(d, id)) end
+        else TriggerClientEvent('trafic:dealer', src, d.id, T.PublicDealer(d, id, src)) end
     end
 end
 function T.BroadcastOwnership()

@@ -180,8 +180,13 @@ local function migrate()
         `loyalty` FLOAT NOT NULL DEFAULT 0.5,
         `is_active` TINYINT(1) NOT NULL DEFAULT 1,
         `spot` VARCHAR(40) NOT NULL DEFAULT '',
+        `group_id` INT NULL,
         `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
         KEY `owner` (`owner_identifier`)) DEFAULT CHARSET=utf8mb4]])
+    -- tables créées par une version précédente : colonne du groupe (dealers de groupe)
+    local hasGroup = MySQL.scalar.await([[SELECT COUNT(*) FROM information_schema.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?]], { 'sched_dealers', 'group_id' })
+    if tonumber(hasGroup) == 0 then MySQL.query.await('ALTER TABLE `sched_dealers` ADD COLUMN `group_id` INT NULL') end
     MySQL.query.await([[CREATE TABLE IF NOT EXISTS `sched_clients` (
         `id` INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
         `owner_identifier` VARCHAR(60) NOT NULL,
@@ -241,7 +246,7 @@ local function loadAll()
         local x, y, z = T.DecodeCoords(r.coords)
         T.dealers[r.id] = { id = r.id, owner = r.owner_identifier, model = r.npc_model, spot = r.spot, x = x, y = y, z = z, h = tonumber(r.heading) or 0.0,
             commission = tonumber(r.commission_rate) or Config.Dealers.commission, stock = decode(r.stock_json, {}), cash = tonumber(r.cash_earned) or 0,
-            loyalty = tonumber(r.loyalty) or 0.5, active = tonumber(r.is_active) == 1 or r.is_active == true }
+            loyalty = tonumber(r.loyalty) or 0.5, active = tonumber(r.is_active) == 1 or r.is_active == true, group = tonumber(r.group_id) }
     end
     for _, r in ipairs(MySQL.query.await('SELECT * FROM `sched_clients`') or {}) do
         T.clients[r.owner_identifier] = T.clients[r.owner_identifier] or {}

@@ -47,6 +47,16 @@ Leurs tables (`drogues_*`, `labs_*`) ne sont pas supprimées.
    - **Équipe** : propriétés, employés, dealers (stock, argent à récupérer, commission), blanchiment, clients.
 9. **Dealers** : recrutés à un coin de deal (liquide). On leur confie des produits finis ; ils vendent seuls
    toutes les 5 minutes environ (selon la demande et les prix de la zone, à tes prix) et gardent leur commission.
+   - **Dealers de groupe** (`elyzea_illegal`) : un membre dont le grade a la permission « Dealers du groupe »
+     (`trafic_dealers`, catégorie Trafic dans la tablette) recrute pour son groupe (maximum `groups.maxPerGroup`).
+     Tous les membres qui ont cette permission le réapprovisionnent, récupèrent l'argent, le mettent en pause et
+     reçoivent ses messages. Le chef a toutes les permissions. Sans la permission, on recrute un dealer personnel.
+   - **Dépouiller un dealer** : un joueur armé (arme vérifiée par le serveur) menace le PNJ pendant 12 s.
+     Le recruteur et les membres du groupe qui ont la permission sont prévenus dès le début (point rouge sur la carte,
+     message). Selon la fidélité du dealer : il cède 30 à 60 % de son stock (variété et qualité gardées) et de son
+     argent, il s'enfuit en lâchant 10 à 25 % de l'argent, ou il refuse. Le braqueur prend de la chaleur et une alerte
+     police est possible. Impossible sur ses propres dealers, ceux de son groupe ou en service de police ; délai par
+     dealer (30 min) et par braqueur (10 min). Tout se règle dans `Config.Dealers.robbery`.
 10. **Employés** : botaniste (arrose, engrais, récolte, replante), chimiste (cuissons), manutentionnaire
     (mélangeur, avec une recette automatique). Ils se servent sur les étagères et sont payés depuis la caisse
     des salaires de la propriété ; caisse vide ou rien sur les étagères = ils ne travaillent pas.
@@ -138,6 +148,9 @@ Toutes les fonctions sont documentées dans les fichiers. Garder les noms et les
 | `Bridge.AlertPolice(coords, msg, riskLevel)` | alerte police (1 approximative … 3 précise) |
 | `Bridge.RecordConsumption(source, substance)` | dépistage (facultatif) |
 | `Bridge.IsAdmin(source)` | staff |
+| `Bridge.GetGroup(source)` · `Bridge.HasGroupPermission(source, perm)` | groupe illégal `{ id, label }` · permission de grade (dealers de groupe) |
+| `Bridge.GetGroupLabel(id)` · `Bridge.GetGroupOnline(id)` | nom du groupe · joueurs connectés du groupe |
+| `Bridge.IsArmed(source)` | arme en main (dépouiller un dealer) |
 
 **`bridge/client.lua`**
 

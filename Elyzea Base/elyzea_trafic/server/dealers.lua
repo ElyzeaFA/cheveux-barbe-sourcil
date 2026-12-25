@@ -4,6 +4,8 @@
 --  serveur), gardent leur commission et mettent l'argent de côté.
 -- =====================================================================
 local D = Config.Dealers
+local GR = D.groups or {}
+local R = D.robbery or {}
 
 local function saveDealer(d)
     MySQL.update('UPDATE `sched_dealers` SET `stock_json` = ?, `cash_earned` = ?, `loyalty` = ?, `is_active` = ?, `commission_rate` = ? WHERE `id` = ?',
@@ -26,14 +28,63 @@ local function dealerLabel(d)
     return sp and sp.label or ('Dealer n°' .. d.id)
 end
 
+-- ---------------------------------------------------------------- dealers de groupe
+local groupLabels = {}
+local function groupLabel(gid)
+    if not gid then return nil end
+    if groupLabels[gid] == nil then groupLabels[gid] = Bridge.GetGroupLabel(gid) or false end
+    return groupLabels[gid] or ('Groupe n°' .. gid)
+end
+-- Groupe du joueur s'il peut gérer les dealers de son groupe (permission de grade), sinon nil
+local function managerGroup(src)
+    if not GR.enabled then return nil end
+    local g = Bridge.GetGroup(src)
+    if not g then return nil end
+    if not Bridge.HasGroupPermission(src, GR.permission) then return nil end
+    groupLabels[g.id] = g.label or groupLabels[g.id]
+    return g
+end
+-- Le joueur peut-il gérer ce dealer ? (le sien ; ou celui de son groupe s'il a la permission)
+function T.CanManageDealer(src, d)
+    if not d.group or not GR.enabled then return d.owner == T.Id(src) end
+    local g = managerGroup(src)
+    return g ~= nil and g.id == d.group
+end
+-- Même groupe que le dealer (même sans la permission) : on ne dépouille pas les dealers de son groupe
+local function sameGroup(src, d)
+    if not d.group then return false end
+    local g = Bridge.GetGroup(src)
+    return g ~= nil and g.id == d.group
+end
+-- Joueurs à prévenir : le recruteur et, pour un dealer de groupe, les membres connectés qui ont la permission
+local function managers(d)
+    local ids, srcs = { [d.owner] = true }, {}
+    local s = Bridge.GetSourceByIdentifier(d.owner)
+    if s then srcs[s] = true end
+    if d.group and GR.enabled then
+        for _, m in ipairs(Bridge.GetGroupOnline(d.group)) do
+            if Bridge.HasGroupPermission(m, GR.permission) then
+                srcs[m] = true
+                local id = T.Id(m)
+                if id then ids[id] = true end
+            end
+        end
+    end
+    return ids, srcs
+end
+local function notifyManagers(d, msg)
+    local ids = managers(d)
+    for id in pairs(ids) do T.PhoneMessage(id, { from = msg.from, client = msg.client, text = msg.text }) end
+end
+
 -- Onglet Équipe du téléphone
-function T.MyDealers(owner)
+function T.MyDealers(owner, src)
     local out = {}
     for _, d in pairs(T.dealers) do
-        if d.owner == owner then
+        if (src and T.CanManageDealer(src, d)) or (not src and d.owner == owner) then
             out[#out + 1] = { id = d.id, label = dealerLabel(d), stock = stockUnits(d), lines = #d.stock, cash = math.floor(d.cash),
                               commission = math.floor(d.commission * 100), loyalty = math.floor(d.loyalty * 100), active = d.active,
-                              zone = U.zoneAt(d).label }
+                              zone = U.zoneAt(d).label, group = groupLabel(d.group) }
         end
     end
     table.sort(out, function(a, b) return a.id < b.id end)
@@ -45,10 +96,13 @@ T.Callback('dealer:spotInfo', function(src, spotId)
     local sp = U.dealerSpot(spotId)
     if not sp or not T.Near(src, sp.coords, 5.0) then return nil end
     local owner = T.Id(src)
+    local g = managerGroup(src)
     local n = 0
-    for _, d in pairs(T.dealers) do if d.owner == owner then n = n + 1 end end
-    return { label = sp.label, zone = U.zoneAt(sp.coords).label, taken = spotTaken(sp.id) ~= nil, cost = D.hireCost, mine = n, max = D.maxPerPlayer,
-             commission = math.floor(D.commission * 100) }
+    for _, d in pairs(T.dealers) do
+        if (g and d.group == g.id) or (not g and d.owner == owner and not d.group) then n = n + 1 end
+    end
+    return { label = sp.label, zone = U.zoneAt(sp.coords).label, taken = spotTaken(sp.id) ~= nil, cost = D.hireCost, mine = n,
+             max = g and GR.maxPerGroup or D.maxPerPlayer, commission = math.floor(D.commission * 100), group = g and g.label or nil }
 end)
 
 T.Callback('dealer:hire', function(src, spotId)
@@ -56,19 +110,34 @@ T.Callback('dealer:hire', function(src, spotId)
     if not sp or not T.Near(src, sp.coords, 5.0) then return false, 'Trop loin.' end
     if spotTaken(sp.id) then return false, 'Quelqu\'un tient déjà ce coin.' end
     local owner = T.Id(src)
+    local g = managerGroup(src)
     local n = 0
-    for _, d in pairs(T.dealers) do if d.owner == owner then n = n + 1 end end
-    if n >= D.maxPerPlayer then return false, ('Maximum %d dealers.'):format(D.maxPerPlayer) end
+    for _, d in pairs(T.dealers) do
+        if (g and d.group == g.id) or (not g and d.owner == owner and not d.group) then n = n + 1 end
+    end
+    local max = g and GR.maxPerGroup or D.maxPerPlayer
+    if n >= max then return false, ('Maximum %d dealers%s.'):format(max, g and ' pour ton groupe' or '') end
     if not Bridge.RemoveMoney(src, Config.Money.hire, D.hireCost, 'Recrutement d\'un dealer') then return false, 'Pas assez d\'argent.' end
     local model = D.models[math.random(#D.models)]
     local c = sp.coords
-    local id = MySQL.insert.await('INSERT INTO `sched_dealers` (`owner_identifier`, `npc_model`, `coords`, `heading`, `commission_rate`, `stock_json`, `cash_earned`, `loyalty`, `is_active`, `spot`) VALUES (?, ?, ?, ?, ?, ?, 0, 0.5, 1, ?)',
-        { owner, model, T.EncodeCoords(c.x, c.y, c.z), sp.heading or 0.0, D.commission, '[]', sp.id })
+    -- (pas de nil dans la liste des paramètres : il la couperait) dealer de groupe ou personnel (group_id NULL)
+    local params = { owner, model, T.EncodeCoords(c.x, c.y, c.z), sp.heading or 0.0, D.commission, '[]', sp.id }
+    local id
+    if g then
+        params[#params + 1] = g.id
+        id = MySQL.insert.await('INSERT INTO `sched_dealers` (`owner_identifier`, `npc_model`, `coords`, `heading`, `commission_rate`, `stock_json`, `cash_earned`, `loyalty`, `is_active`, `spot`, `group_id`) VALUES (?, ?, ?, ?, ?, ?, 0, 0.5, 1, ?, ?)', params)
+    else
+        id = MySQL.insert.await('INSERT INTO `sched_dealers` (`owner_identifier`, `npc_model`, `coords`, `heading`, `commission_rate`, `stock_json`, `cash_earned`, `loyalty`, `is_active`, `spot`) VALUES (?, ?, ?, ?, ?, ?, 0, 0.5, 1, ?)', params)
+    end
     if not id then Bridge.AddMoney(src, Config.Money.hire, D.hireCost) return false, 'Impossible (base de données).' end
     local d = { id = id, owner = owner, model = model, spot = sp.id, x = c.x, y = c.y, z = c.z, h = sp.heading or 0.0, commission = D.commission,
-                stock = {}, cash = 0, loyalty = 0.5, active = true }
+                stock = {}, cash = 0, loyalty = 0.5, active = true, group = g and g.id or nil }
     T.dealers[id] = d
     T.BroadcastDealer(d)
+    if g then
+        notifyManagers(d, { from = 'system', text = ('👥 Nouveau dealer du groupe à %s (recruté par %s).'):format(sp.label, Bridge.GetName(src) or 'un membre') })
+        return true, ('Dealer recruté pour %s à %s. Les membres qui ont la permission « dealers » peuvent le gérer.'):format(g.label or 'ton groupe', sp.label)
+    end
     return true, ('Dealer recruté à %s. Confie-lui du stock (E sur lui).'):format(sp.label)
 end)
 
@@ -77,7 +146,7 @@ local function myDealer(src, id)
     local d = T.dealers[tonumber(id) or -1]
     if not d then return nil, 'Dealer introuvable.' end
     if not T.Near(src, d, 4.0) then return nil, 'Trop loin.' end
-    if d.owner ~= T.Id(src) then return nil, 'Ce n\'est pas ton dealer.' end
+    if not T.CanManageDealer(src, d) then return nil, d.group and 'Il te faut la permission « dealers » de ton groupe.' or 'Ce n\'est pas ton dealer.' end
     return d
 end
 
@@ -99,13 +168,13 @@ local function dealerView(src, d)
     end
     return { id = d.id, label = dealerLabel(d), zone = U.zoneAt(d).label, stock = stock, units = stockUnits(d), maxUnits = D.maxStockUnits,
              cash = math.floor(d.cash), commission = math.floor(d.commission * 100), loyalty = math.floor(d.loyalty * 100), active = d.active,
-             items = myProducts(src), interval = D.intervalMinutes }
+             items = myProducts(src), interval = D.intervalMinutes, group = groupLabel(d.group) }
 end
 
 T.Callback('dealer:info', function(src, id)
     local d = T.dealers[tonumber(id) or -1]
     if not d or not T.Near(src, d, 4.0) then return nil, 'Trop loin.' end
-    if d.owner ~= T.Id(src) then
+    if not T.CanManageDealer(src, d) then
         return { other = true, police = Config.Police.canDismantle and Bridge.HasPoliceAccess(src), label = dealerLabel(d) }
     end
     return dealerView(src, d)
@@ -189,8 +258,111 @@ T.Callback('dealer:arrest', function(src, id)
     T.dealers[d.id] = nil
     T.BroadcastDealer(d, true)
     T.AddHeat(d.owner, 15)
-    T.PhoneMessage(d.owner, { from = 'system', text = ('🚨 Ton dealer de %s s\'est fait arrêter (%d unités et %d $ saisis).'):format(dealerLabel(d), units, cash) })
+    notifyManagers(d, { from = 'system', text = ('🚨 %s de %s s\'est fait arrêter (%d unités et %d $ saisis).'):format(d.group and 'Le dealer du groupe' or 'Ton dealer', dealerLabel(d), units, cash) })
     return true, ('Dealer interpellé : %d unités et %d $ saisis.'):format(units, cash)
+end)
+
+-- ---------------------------------------------------------------- dépouiller un dealer
+local robbedAt, robberAt = {}, {}   -- [dealerId] / [identifiant] = horodatage
+local function remaining(t, minutes) return t and (t + minutes * 60 - os.time()) or 0 end
+
+T.Callback('dealer:robStart', function(src, id)
+    if not R.enabled then return false, 'Désactivé.' end
+    local d = T.dealers[tonumber(id) or -1]
+    if not d or not T.Near(src, d, 3.0) then return false, 'Approche-toi du dealer.' end
+    local me = T.Id(src)
+    if d.owner == me or T.CanManageDealer(src, d) or sameGroup(src, d) then return false, 'Il travaille pour toi ou pour ton groupe.' end
+    if Bridge.HasPoliceAccess(src) then return false, 'En service, interpelle-le plutôt.' end
+    if not T.CanAct(src) then return false end
+    if R.requireWeapon and not Bridge.IsArmed(src) then return false, 'Il te faut une arme en main.' end
+    if (R.minPolice or 0) > 0 and Bridge.CountPolice() < R.minPolice then return false, ('Il faut au moins %d policier(s) en service.'):format(R.minPolice) end
+    local left = remaining(robbedAt[d.id], R.dealerCooldownMinutes)
+    if left > 0 then return false, ('Il vient déjà de se faire dépouiller (encore %d min).'):format(math.ceil(left / 60)) end
+    left = remaining(robberAt[me], R.robberCooldownMinutes)
+    if left > 0 then return false, ('Fais-toi oublier encore %d min.'):format(math.ceil(left / 60)) end
+    if d.robbing and d.robbing.untilT > os.time() and d.robbing.src ~= src then return false, 'Quelqu\'un le braque déjà.' end
+    if stockUnits(d) == 0 and d.cash < 1 then return false, 'Il n\'a rien sur lui.' end
+    d.robbing = { src = src, untilT = os.time() + R.seconds + 30 }
+    -- le propriétaire et son groupe sont prévenus tout de suite : ils ont le temps de venir
+    local _, srcs = managers(d)
+    for s in pairs(srcs) do TriggerClientEvent('trafic:dealerRobbed', s, { x = d.x, y = d.y, z = d.z, label = dealerLabel(d), seconds = R.blipSeconds }) end
+    notifyManagers(d, { from = 'dealer', client = dealerLabel(d), text = '🔫 Je me fais braquer ! Venez vite !' })
+    T.AddHeat(me, R.heat * 0.5)
+    return true, { token = T.StartJob(src, 'rob', { id = d.id }, R.seconds), seconds = R.seconds }
+end)
+
+-- Tirage du résultat selon la fidélité du dealer : 'give' (il cède), 'flee' (il s'enfuit en lâchant un peu d'argent), 'resist'
+function T.RobOutcome(d, roll)
+    local flee = R.flee.base + d.loyalty * R.flee.loyalty
+    local resist = R.resist.base + d.loyalty * R.resist.loyalty
+    roll = roll or math.random()
+    if roll < resist then return 'resist' end
+    if roll < resist + flee then return 'flee' end
+    return 'give'
+end
+
+local function frac(range) return range[1] + math.random() * (range[2] - range[1]) end
+
+T.Callback('dealer:robFinish', function(src, token)
+    local j, why = T.FinishJob(src, 'rob', token)
+    if not j then return false, why end
+    local d = T.dealers[j.id]
+    if not d then return false, 'Le dealer a disparu.' end
+    d.robbing = nil
+    if not T.Near(src, d, 4.0) then return false, 'Tu t\'es éloigné : il en profite pour filer.' end
+    if R.requireWeapon and not Bridge.IsArmed(src) then return false, 'Tu as rangé ton arme : il ne te prend plus au sérieux.' end
+    local me = T.Id(src)
+    robbedAt[d.id], robberAt[me] = os.time(), os.time()
+    local outcome = T.RobOutcome(d)
+    local units, cash, left = 0, 0, 0
+    if outcome == 'give' then
+        local share = frac(R.share)
+        -- part de chaque lot (au moins 1 unité s'il a du stock)
+        local takes = {}
+        for i, e in ipairs(d.stock) do
+            local n = math.floor(e.count * share)
+            if n > 0 then takes[#takes + 1] = { i = i, n = n } end
+        end
+        if #takes == 0 and #d.stock > 0 then takes[1] = { i = 1, n = 1 } end
+        for k = #takes, 1, -1 do
+            local t = takes[k]
+            local e = d.stock[t.i]
+            if Bridge.CanCarry(src, { { e.item, t.n, e.meta } }) and Bridge.AddItem(src, e.item, t.n, e.meta) then
+                e.count, units = e.count - t.n, units + t.n
+                if e.count <= 0 then table.remove(d.stock, t.i) end
+            else
+                left = left + t.n
+            end
+        end
+        cash = math.floor(d.cash * share)
+    elseif outcome == 'flee' then
+        cash = math.floor(d.cash * frac(R.fleeShare))
+    end
+    if cash > 0 then
+        if Bridge.AddMoney(src, Config.Money.sale, cash, 'Trafic : dealer dépouillé') then d.cash = d.cash - cash else cash = 0 end
+    end
+    d.loyalty = U.clamp(d.loyalty - (R.loyaltyLoss or 0), 0, 1)
+    saveDealer(d)
+    local heat = T.AddHeat(me, R.heat * 0.5)
+    local pos = vector3(d.x, d.y, d.z)
+    local zh = T.AddZoneHeat(pos, R.heat * 0.5)
+    T.MaybeAlert('r:' .. me, pos, math.max(heat, zh) + 20, 'Braquage à main armée signalé dans la rue.')
+    local text
+    if outcome == 'give' then text = ('😡 Je me suis fait dépouiller : %d unité(s) et %d $ partis.'):format(units, cash)
+    elseif outcome == 'flee' then text = ('🏃 J\'ai réussi à filer, mais j\'ai lâché %d $.'):format(cash)
+    else text = '💪 Un mec a voulu me braquer, je l\'ai envoyé balader. Rien perdu.' end
+    notifyManagers(d, { from = 'dealer', client = dealerLabel(d), text = text })
+    return true, { outcome = outcome, units = units, cash = cash, left = left }
+end)
+
+RegisterNetEvent('trafic:robAbort', function()
+    local src = source
+    local j = T.jobs[src]
+    if j and j.kind == 'rob' then
+        local d = T.dealers[j.data.id]
+        if d then d.robbing = nil end
+        T.jobs[src] = nil
+    end
 end)
 
 -- ---------------------------------------------------------------- ventes automatiques
@@ -217,8 +389,8 @@ function T.DealerTick()
                 local zh = T.AddZoneHeat(d, Config.Heat.dealerSale * sold)
                 T.MaybeAlert('d:' .. d.id, vector3(d.x, d.y, d.z), zh, 'Deal de rue signalé par des riverains.')
                 saveDealer(d)
-                T.PhoneMessage(d.owner, { from = 'dealer', client = dealerLabel(d),
-                    text = ('Vendu %d unité(s) : %d $ pour toi (commission %d $).%s'):format(sold, revenue - cut, cut, #d.stock == 0 and ' Je n\'ai plus rien !' or '') })
+                notifyManagers(d, { from = 'dealer', client = dealerLabel(d),
+                    text = ('Vendu %d unité(s) : %d $ à récupérer (commission %d $).%s'):format(sold, revenue - cut, cut, #d.stock == 0 and ' Je n\'ai plus rien !' or '') })
             end
         end
     end

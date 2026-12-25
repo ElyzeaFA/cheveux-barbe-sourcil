@@ -184,6 +184,16 @@ const phoneData = {
     await page.click('#collect');
     await wait(100);
     check(posts.some((x) => x.b.view === 'dealer' && x.b.action === 'collect'), 'dealer : récupérer l\'argent');
+    await send({ action: 'open', view: 'dealer', data: { id: 2, label: 'Chamberlain Hills', zone: 'Sud', cash: 0, units: 0, maxUnits: 300, commission: 25, loyalty: 50, active: true, interval: 5,
+        stock: [], items: [], group: 'Les Verts' } });
+    await wait(150);
+    check((await page.textContent('.panel')).includes('Les Verts'), 'dealer du groupe : nom du groupe affiché');
+    await shot('dealer_groupe');
+    await send({ action: 'open', view: 'hire', data: { label: 'Rancho', zone: 'Sud', taken: false, cost: 5000, mine: 1, max: 4, commission: 25, group: 'Les Verts' } });
+    await wait(150);
+    const hireTxt = await page.textContent('.panel');
+    check(hireTxt.includes('Dealer du groupe : Les Verts') && hireTxt.includes('dealers du groupe : 1 / 4'), 'recrutement : pour le groupe, compteur du groupe');
+    await shot('hire_groupe');
     await send({ action: 'open', view: 'property', data: { id: 'motel_pinkcage', label: 'Chambre de motel', mine: true, owned: true, cashBox: 4880, heat: 8, stations: 5, maxStations: 8, maxEmployees: 1,
         employees: [{ id: 1, type: 'botaniste', name: 'Gus', status: 'unpaid' }], types: [{ id: 'botaniste', label: 'Botaniste', icon: '🌱', hireCost: 2000, salary: 120, desc: 'Arrose, met de l\'engrais, récolte et replante.' }] } });
     await wait(150);

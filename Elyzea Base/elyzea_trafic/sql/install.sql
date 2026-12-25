@@ -43,6 +43,7 @@ CREATE TABLE IF NOT EXISTS `sched_dealers` (
     `loyalty` FLOAT NOT NULL DEFAULT 0.5,
     `is_active` TINYINT(1) NOT NULL DEFAULT 1,
     `spot` VARCHAR(40) NOT NULL DEFAULT '',          -- id de Config.Dealers.spots
+    `group_id` INT NULL,                             -- groupe d'elyzea_illegal (dealer de groupe) ou NULL (dealer personnel)
     `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     KEY `owner` (`owner_identifier`)
 ) DEFAULT CHARSET=utf8mb4;

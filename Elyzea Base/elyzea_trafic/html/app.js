@@ -157,7 +157,7 @@ function tabTeam() {
       ${arr(p.employees).map((e) => `<div class="row" style="margin-top:4px"><span>${e.icon} ${esc(e.name)} <span class="muted">${esc(e.label)}</span></span><span class="fit tag ${(st[e.status] || ['', ''])[0]}">${(st[e.status] || ['', e.status || '—'])[1]}</span></div>`).join('')}</div>`).join('')
         : '<div class="empty">Aucune propriété.</div>';
     h += '<h3>Dealers</h3>';
-    h += arr(t.dealers).length ? arr(t.dealers).map((d) => `<div class="card"><div class="row"><b>${esc(d.label)}</b><span class="fit tag ${d.active ? 'good' : ''}">${d.active ? 'Actif' : 'En pause'}</span></div>
+    h += arr(t.dealers).length ? arr(t.dealers).map((d) => `<div class="card"><div class="row"><b>${esc(d.label)}${d.group ? ` <span class="tag">👥 ${esc(d.group)}</span>` : ''}</b><span class="fit tag ${d.active ? 'good' : ''}">${d.active ? 'Actif' : 'En pause'}</span></div>
       <div class="muted">${esc(d.zone)} · stock ${d.stock} unité(s) · commission ${d.commission} % · fidélité ${d.loyalty} %</div>
       <div>À récupérer : <b class="money" style="color:var(--accent)">${money(d.cash)}</b></div></div>`).join('') : '<div class="empty">Aucun dealer. Recrute-en à un coin de deal.</div>';
     h += '<h3>Blanchiment</h3>';
@@ -353,8 +353,9 @@ BIND.station = () => {
 //  DEALER
 // =====================================================================
 RENDER.hire = () => panel('🧍 Coin de deal', `<div class="card"><b>${esc(data.label)}</b> <span class="muted">· ${esc(data.zone)}</span>
+    ${data.group ? `<div style="margin-top:6px"><span class="tag good">👥 Dealer du groupe : ${esc(data.group)}</span> <span class="muted">géré par les membres qui ont la permission « dealers »</span></div>` : ''}
     <div class="muted" style="margin-top:6px">Un dealer vend seul le stock que tu lui confies, même quand tu n'es pas là. Il garde ${data.commission} % des ventes.</div>
-    <div style="margin-top:6px">Recrutement : <b>${money(data.cost)}</b> · tes dealers : ${data.mine} / ${data.max}</div></div>
+    <div style="margin-top:6px">Recrutement : <b>${money(data.cost)}</b> · ${data.group ? "dealers du groupe" : "tes dealers"} : ${data.mine} / ${data.max}</div></div>
     ${data.taken ? '<div class="empty">Ce coin est déjà tenu.</div>' : `<button class="primary" id="hire" ${data.mine >= data.max ? 'disabled' : ''}>Recruter</button>`}`);
 BIND.hire = () => { bindClose(); const b = $('#hire'); if (b) b.onclick = () => act('hire', 'hire'); };
 
@@ -362,7 +363,7 @@ RENDER.dealer = () => {
     const d = data;
     if (d.other) return panel('🧍 ' + esc(d.label), '<div class="empty">Ce dealer ne travaille pas pour toi.</div>');
     const items = arr(d.items);
-    return panel(`💼 ${esc(d.label)}`, `<div class="grid3"><div class="card"><div class="muted">À récupérer</div><b style="color:var(--accent)">${money(d.cash)}</b></div>
+    return panel(`${d.group ? '👥' : '💼'} ${esc(d.label)}${d.group ? ` <span class="tag">${esc(d.group)}</span>` : ''}`, `<div class="grid3"><div class="card"><div class="muted">À récupérer</div><b style="color:var(--accent)">${money(d.cash)}</b></div>
       <div class="card"><div class="muted">Stock</div><b>${d.units} / ${d.maxUnits}</b></div><div class="card"><div class="muted">Commission · fidélité</div><b>${d.commission} % · ${d.loyalty} %</b></div></div>
       <div class="muted">${esc(d.zone)} · ventes toutes les ${d.interval} min environ · prix = tes prix fixés dans le téléphone.</div>
       <h3>Stock confié</h3><div class="list">${arr(d.stock).length ? arr(d.stock).map((s) => `<div class="card"><div class="row"><span><b>${esc(s.name)}</b> <span class="muted">${esc(s.product)} · ${s.quality}% · ${money(s.price)}</span></span><span class="fit">×${s.count}</span></div>
